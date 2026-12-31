@@ -383,6 +383,13 @@
   }
   .opp-card:hover { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.65); }
   .opp-card.selected { background: rgba(239, 68, 68, 0.26); border-color: #facc15; box-shadow: 0 0 14px rgba(239, 68, 68, 0.4); }
+  .opp-card.locked {
+    background: rgba(15, 23, 42, 0.68);
+    border-color: rgba(148, 163, 184, 0.24);
+    opacity: 0.58;
+    cursor: not-allowed;
+  }
+  .opp-card.locked:hover { background: rgba(15, 23, 42, 0.68); border-color: rgba(148, 163, 184, 0.24); }
   .opp-top-row { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
   .opp-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .tier-pill {
@@ -739,7 +746,7 @@
       name: 'Pentium Gold G7400', short: 'G7400', price: 0, cores: 2, threads: 4, clock: 3.7,
       style: '⚡ 一撃特化 (STRIKE)', combatType: 'single',
       mass: 1.00, radius: 28, maxRpm: 10000, power: 1.00, spd: 1.00, heatGen: 1.00,
-      aiCool: 1.0, aiOc: 'stock', aiCounter: 0.65, winReward: 1400, loseReward: 350,
+      aiCool: 1.0, aiOc: 'stock', aiCounter: 0.65, winReward: 1400, loseReward: 150,
       aiEquipText: 'リテール空冷 / 450W / 定格',
       pcbColor: '#065f46', pcbRim: '#34d399', ihsColor: '#cbd5e1', ihsAccent: '#10b981',
       desc: '2C4T / 3.7GHz｜初期装備。必殺技の一撃吹飛で壁激突＆場外を狙う'
@@ -749,7 +756,7 @@
       name: 'Ryzen 5 5600', short: 'R5 5600', price: 4500, cores: 6, threads: 12, clock: 4.4,
       style: '🌀 連撃特化 (RUSH)', combatType: 'multi',
       mass: 1.00, radius: 28, maxRpm: 10000, power: 1.00, spd: 1.00, heatGen: 1.00,
-      aiCool: 1.0, aiOc: 'stock', aiCounter: 0.65, winReward: 1400, loseReward: 350,
+      aiCool: 1.0, aiOc: 'stock', aiCounter: 0.65, winReward: 1400, loseReward: 150,
       aiEquipText: 'リテール空冷 / 450W / 定格',
       pcbColor: '#064e3b', pcbRim: '#2dd4bf', ihsColor: '#d1fae5', ihsAccent: '#14b8a6',
       desc: '6C12T / 4.4GHz｜必殺技の連撃で相手のRPMを削り、温度を跳ね上げる'
@@ -761,7 +768,7 @@
       name: 'Core i5-14600KF', short: 'i5-146KF', price: 15000, cores: 14, threads: 20, clock: 5.3,
       style: '⚡ 一撃特化 (STRIKE)', combatType: 'single',
       mass: 1.38, radius: 30, maxRpm: 13500, power: 1.42, spd: 1.06, heatGen: 1.12,
-      aiCool: 1.35, aiOc: 'light', aiCounter: 0.75, winReward: 3600, loseReward: 900,
+      aiCool: 1.35, aiOc: 'light', aiCounter: 0.75, winReward: 3600, loseReward: 350,
       aiEquipText: 'サイドフロー空冷 / 650W / 軽OC',
       pcbColor: '#7f1d1d', pcbRim: '#ef4444', ihsColor: '#fef08a', ihsAccent: '#dc2626',
       desc: '14C20T / 5.3GHz｜高質量からの一撃必殺で壁激突＆場外へ叩き込む'
@@ -771,7 +778,7 @@
       name: 'Ryzen 9 7900X', short: 'R9 7900X', price: 15000, cores: 12, threads: 24, clock: 5.6,
       style: '🌀 連撃特化 (RUSH)', combatType: 'multi',
       mass: 1.38, radius: 30, maxRpm: 13500, power: 1.42, spd: 1.06, heatGen: 1.12,
-      aiCool: 1.35, aiOc: 'light', aiCounter: 0.75, winReward: 3600, loseReward: 900,
+      aiCool: 1.35, aiOc: 'light', aiCounter: 0.75, winReward: 3600, loseReward: 350,
       aiEquipText: 'サイドフロー空冷 / 650W / 軽OC',
       pcbColor: '#1e3a8a', pcbRim: '#60a5fa', ihsColor: '#e2e8f0', ihsAccent: '#2563eb',
       desc: '12C24T / 5.6GHz｜必殺連撃で相手の回転数と排熱余裕を一気に奪う'
@@ -783,7 +790,7 @@
       name: 'Core i9-14900KS', short: 'i9-149KS', price: 35000, cores: 24, threads: 32, clock: 6.2,
       style: '⚡ 極限一撃 (STRIKE)', combatType: 'single',
       mass: 1.82, radius: 32, maxRpm: 18000, power: 1.95, spd: 1.12, heatGen: 1.25,
-      aiCool: 1.75, aiOc: 'high', aiCounter: 0.84, winReward: 9500, loseReward: 2400,
+      aiCool: 1.75, aiOc: 'high', aiCounter: 0.84, winReward: 9500, loseReward: 700,
       aiEquipText: '240mm簡易水冷 / 1000W / 高OC',
       pcbColor: '#581c87', pcbRim: '#c084fc', ihsColor: '#f8fafc', ihsAccent: '#a855f7',
       desc: '24C32T / 6.2GHz｜最強クラスの質量と一撃必殺でI/Oポートへ弾き飛ばす'
@@ -793,7 +800,7 @@
       name: 'Threadripper PRO 7995WX', short: 'TR 7995WX', price: 35000, cores: 96, threads: 192, clock: 5.1,
       style: '🌀 最終連撃 (RUSH)', combatType: 'multi',
       mass: 1.82, radius: 32, maxRpm: 18000, power: 1.95, spd: 1.12, heatGen: 1.25,
-      aiCool: 1.75, aiOc: 'high', aiCounter: 0.84, winReward: 9500, loseReward: 2400,
+      aiCool: 1.75, aiOc: 'high', aiCounter: 0.84, winReward: 9500, loseReward: 700,
       aiEquipText: '240mm簡易水冷 / 1000W / 高OC',
       pcbColor: '#1c1917', pcbRim: '#facc15', ihsColor: '#d6d3d1', ihsAccent: '#eab308',
       desc: '96C192T / 5.1GHz｜最強クラスの質量と必殺連撃で相手を焼き切る'
@@ -862,35 +869,12 @@
     if (!saveData.unlockedPsus.includes(saveData.equipped.psu)) {
       saveData.equipped.psu = saveData.unlockedPsus[0] || 'psu450';
     }
-  }
-
-  function updateDevModeBanners() {
-    const btn = document.getElementById('devModeBtn');
-    const gBan = document.getElementById('devGarageBanner');
-    const bBan = document.getElementById('devBattleBanner');
-    if (btn) {
-      btn.textContent = devMode ? '🛠️ DEV MODE: ON' : '🛠️ DEV MODE: OFF';
-      btn.classList.toggle('active', devMode);
+    const myCpu = CPUS.find(c => c.id === saveData.equipped.cpu) || CPUS[0];
+    const oppCpu = CPUS.find(c => c.id === saveData.equipped.opponentCpu) || CPUS[1];
+    if (oppCpu.tier > myCpu.tier + 1) {
+      const fallback = CPUS.find(c => c.tier <= myCpu.tier + 1 && c.id !== myCpu.id) || CPUS[0];
+      saveData.equipped.opponentCpu = fallback.id;
     }
-    if (gBan) gBan.classList.toggle('show', devMode);
-    if (bBan) bBan.classList.toggle('show', devMode);
-  }
-
-  function toggleDevMode() {
-    sfx.init();
-    devMode = !devMode;
-    if (devMode) {
-      // Clone current normal equipment into temporary DEV sandbox
-      devEquipped = { ...saveData.equipped };
-      sfx.playPaste(true);
-    } else {
-      // Discard DEV sandbox and safely restore normal save equipment
-      devEquipped = null;
-      sanitizeNormalEquip();
-      sfx.playPaste(false);
-    }
-    updateDevModeBanners();
-    renderGarage();
   }
 
   function loadSave() {
@@ -904,16 +888,42 @@
           winsByCpu: { ...(p.winsByCpu || {}) },
           equipped: { ...defaultSave().equipped, ...(p.equipped || {}) }
         };
-        if (!CPUS.some(c => c.id === saveData.equipped.cpu)) saveData.equipped.cpu = 'g7400';
-        if (!CPUS.some(c => c.id === saveData.equipped.opponentCpu)) saveData.equipped.opponentCpu = 'r5_5600';
-        if (!COOLERS.some(c => c.id === saveData.equipped.cooler)) saveData.equipped.cooler = 'stock';
-        if (!PSUS.some(c => c.id === saveData.equipped.psu)) saveData.equipped.psu = 'psu450';
       }
+      sanitizeNormalEquip();
     } catch (e) {}
   }
+
   function persistSave() {
+    if (devMode) return;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
   }
+
+  function updateDevModeBanners() {
+    const devBtn = document.getElementById('devModeBtn');
+    const battleBanner = document.getElementById('devBattleBanner');
+    const garageBanner = document.getElementById('devGarageBanner');
+    if (devBtn) {
+      devBtn.classList.toggle('active', devMode);
+      devBtn.textContent = devMode ? '🛠️ DEV MODE: ON' : '🛠️ DEV MODE: OFF';
+    }
+    if (battleBanner) battleBanner.classList.toggle('show', devMode);
+    if (garageBanner) garageBanner.classList.toggle('show', devMode);
+  }
+
+  function toggleDevMode() {
+    sfx.init();
+    devMode = !devMode;
+    if (devMode) {
+      devEquipped = { ...saveData.equipped };
+      sfx.playPaste(true);
+    } else {
+      devEquipped = null;
+      sanitizeNormalEquip();
+    }
+    updateDevModeBanners();
+    renderGarage();
+  }
+
   loadSave();
 
   // =========================================================================
@@ -926,6 +936,7 @@
       this.whirOsc = null;
       this.whirGain = null;
     }
+
     init() {
       if (this.ctx) {
         if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -939,7 +950,7 @@
         this.whirOsc.type = 'sawtooth';
         const f = this.ctx.createBiquadFilter();
         f.type = 'lowpass';
-        f.frequency.value = 280;
+        f.frequency.value = 300;
         this.whirGain = this.ctx.createGain();
         this.whirGain.gain.value = 0;
         this.whirOsc.connect(f);
@@ -948,15 +959,17 @@
         this.whirOsc.start();
       } catch (e) {}
     }
+
     updateLoops(active, avgRpmRatio) {
       if (!this.ctx || this.muted || !active) {
         if (this.whirGain && this.ctx) this.whirGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
         return;
       }
       const t = this.ctx.currentTime;
-      this.whirOsc.frequency.setTargetAtTime(68 + avgRpmRatio * 150, t, 0.05);
-      this.whirGain.gain.setTargetAtTime(0.014 + avgRpmRatio * 0.02, t, 0.05);
+      this.whirOsc.frequency.setTargetAtTime(70 + avgRpmRatio * 155, t, 0.05);
+      this.whirGain.gain.setTargetAtTime(0.015 + avgRpmRatio * 0.022, t, 0.05);
     }
+
     tone(type, f1, f2, dur, vol = 0.1) {
       if (!this.ctx || this.muted) return;
       const t = this.ctx.currentTime;
@@ -972,38 +985,40 @@
       osc.start(t);
       osc.stop(t + dur + 0.02);
     }
-    playClang(intensity = 0.6) { this.tone('square', 360 + intensity * 520, 95, 0.13, 0.08 + intensity * 0.11); }
+
+    playClang(intensity = 0.6) { this.tone('square', 380 + intensity * 560, 95, 0.13, 0.08 + intensity * 0.12); }
     playHeavyBlow() {
       this.tone('triangle', 175, 42, 0.24, 0.24);
-      this.tone('square', 490, 110, 0.15, 0.14);
+      this.tone('square', 480, 110, 0.15, 0.14);
     }
     playWallCrash() {
-      this.tone('sawtooth', 140, 38, 0.22, 0.22);
-      this.tone('square', 620, 180, 0.12, 0.12);
+      this.tone('sawtooth', 260, 60, 0.28, 0.22);
+      this.tone('square', 620, 140, 0.18, 0.14);
     }
-    playGrind() { this.tone('sawtooth', 760 + Math.random() * 260, 310, 0.045, 0.06); }
-    playZap() { this.tone('sawtooth', 940, 140, 0.15, 0.11); }
-    playPaste(ok) { this.tone('sine', ok ? 520 : 240, ok ? 880 : 140, 0.17, 0.12); }
-    playLaunch(isMax) { this.tone('triangle', 180, isMax ? 960 : 560, 0.28, 0.13); }
+    playGrind() { this.tone('sawtooth', 780 + Math.random() * 260, 320, 0.045, 0.06); }
+    playZap() { this.tone('sawtooth', 940, 140, 0.16, 0.11); }
+    playPaste(ok) { this.tone('sine', ok ? 520 : 240, ok ? 880 : 140, 0.18, 0.12); }
+    playLaunch(isMax) { this.tone('triangle', 180, isMax ? 960 : 560, 0.3, 0.13); }
     playSiren() {
-      this.tone('sawtooth', 620, 980, 0.18, 0.14);
-      setTimeout(() => this.tone('sawtooth', 980, 620, 0.18, 0.14), 170);
+      this.tone('sawtooth', 280, 980, 0.26, 0.14);
+      this.tone('triangle', 560, 1180, 0.22, 0.10);
     }
     playBuzzer() {
-      this.tone('sawtooth', 170, 130, 0.18, 0.15);
-      setTimeout(() => this.tone('sawtooth', 150, 110, 0.22, 0.15), 140);
+      this.tone('square', 180, 120, 0.22, 0.12);
     }
-    playWarnPulse() { this.tone('square', 880, 660, 0.07, 0.05); }
+    playWarnPulse() {
+      this.tone('sine', 880, 660, 0.09, 0.06);
+    }
     playMash() { this.tone('square', 520 + Math.random() * 240, 880, 0.05, 0.08); }
     playVictory() {
-      this.tone('triangle', 523, 523, 0.12, 0.12);
-      setTimeout(() => this.tone('triangle', 659, 659, 0.12, 0.12), 110);
+      this.tone('triangle', 523, 523, 0.14, 0.12);
+      setTimeout(() => this.tone('triangle', 659, 659, 0.14, 0.12), 110);
       setTimeout(() => this.tone('triangle', 784, 1046, 0.32, 0.14), 220);
     }
     playEnd(mode) {
-      if (mode === 'bsod') this.tone('sawtooth', 190, 48, 0.55, 0.18);
-      else if (mode === 'eject') this.tone('square', 460, 290, 0.26, 0.12);
-      else this.tone('sine', 520, 130, 0.45, 0.12);
+      if (mode === 'bsod') this.tone('sawtooth', 210, 52, 0.5, 0.16);
+      else if (mode === 'eject') this.tone('square', 460, 310, 0.25, 0.12);
+      else this.tone('sine', 520, 140, 0.45, 0.12);
     }
   }
   const sfx = new SoundEngine();
@@ -1015,65 +1030,62 @@
   const CX = 320;
   const CY = 320;
   const ARENA_RADIUS = 240;
-  const SOCKET_HALF = 42;
+  const SOCKET_HALF = 40;
   const OVERHEAT_GRACE_SEC = 1.0;
   const SPECIAL_CT_SEC = 7.0;
   const INITIAL_CT_SEC = 2.0;
 
   const IO_PORTS = [
     { angle: -Math.PI / 2, label: 'USB 3.0' },
-    { angle: (5 * Math.PI) / 6, label: 'HDMI/DP' },
-    { angle: Math.PI / 6, label: 'LAN/IO' }
+    { angle: Math.PI / 6, label: 'HDMI/DP' },
+    { angle: (5 * Math.PI) / 6, label: 'LAN/IO' }
   ];
   const IO_PORT_ANGLES = IO_PORTS.map(p => p.angle);
-  const IO_PORT_HALF_ARC = (18 * Math.PI) / 180;
+  const IO_PORT_HALF_ARC = 0.24;
 
-  const CAPACITORS = [45, 135, 225, 315].map(deg => {
-    const a = (deg * Math.PI) / 180;
-    return { x: CX + Math.cos(a) * 135, y: CY + Math.sin(a) * 135, r: 13 };
-  });
-
-  function normAngle(a) {
-    while (a > Math.PI) a -= Math.PI * 2;
-    while (a < -Math.PI) a += Math.PI * 2;
-    return a;
+  function normalizeAngleDiff(a, b) {
+    let diff = (a - b) % (Math.PI * 2);
+    if (diff > Math.PI) diff -= Math.PI * 2;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return Math.abs(diff);
   }
 
-  function isAngleInIoPort(angle) {
-    for (const pAng of IO_PORT_ANGLES) {
-      if (Math.abs(normAngle(angle - pAng)) <= IO_PORT_HALF_ARC) return true;
-    }
-    return false;
+  function isAngleInIoPort(ang) {
+    return IO_PORT_ANGLES.some(pAng => normalizeAngleDiff(ang, pAng) <= IO_PORT_HALF_ARC);
   }
 
   function getNearestIoPortAngle(x, y) {
-    const cur = Math.atan2(y - CY, x - CX);
+    const ang = Math.atan2(y - CY, x - CX);
     let best = IO_PORT_ANGLES[0];
-    let bestDist = Infinity;
+    let minD = Infinity;
     for (const pAng of IO_PORT_ANGLES) {
-      const d = Math.abs(normAngle(cur - pAng));
-      if (d < bestDist) { bestDist = d; best = pAng; }
+      const d = normalizeAngleDiff(ang, pAng);
+      if (d < minD) { minD = d; best = pAng; }
     }
     return best;
   }
 
+  const CAPACITORS = [45, 135, 225, 315].map(deg => {
+    const a = (deg * Math.PI) / 180;
+    return { x: CX + Math.cos(a) * 145, y: CY + Math.sin(a) * 145, r: 14 };
+  });
+
   // =========================================================================
-  // 5. GAME STATE
+  // 5. GAME STATE & DOM REFS
   // =========================================================================
-  let phase = 'garage'; // 'garage' | 'paste' | 'launch' | 'battle' | 'ended'
-  // ultState: 'normal' | 'slowmo' | 'unblockable' | 'homing' | 'qte'
+  let phase = 'garage';
   let ultState = 'normal';
   let ultTimer = 0;
   let ultDuration = 0.95;
-  let ultInitiator = null; // 'player' | 'enemy'
-  let clashX = CX;
-  let clashY = CY;
-  let clashAxisAngle = 0;
+  let ultInitiator = null;
   let aiCounterPlanned = false;
   let aiCounterDelay = 0;
   let aiNextUltReadyAt = 4.5;
   let qteBalance = 50;
   let qtePlayerMashes = 0;
+  let clashX = CX;
+  let clashY = CY;
+  let clashAxisAngle = 0;
 
   let player = null;
   let enemy = null;
@@ -1082,12 +1094,11 @@
   let shockwaves = [];
   let callouts = [];
   let hitstopTimer = 0;
+  let contactCooldown = 0;
   let shakeMag = 0;
   let battleTime = 0;
   let warnPulseTimer = 0;
-  let contactCooldown = 0; // Strict 0.28s anti-multi-hit cooldown between normal collisions
 
-  // Mini-game states
   let selectedPasteStyle = 'pea';
   let pastePos = 0;
   let pasteDir = 1;
@@ -1117,20 +1128,20 @@
   const pasteChipCtx = document.getElementById('pasteChipCanvas').getContext('2d');
 
   // =========================================================================
-  // 6. GARAGE / SHOP & CPU-BASED OPPONENT SELECTOR UI
+  // 6. GARAGE / SHOP & BIOS OC UI
   // =========================================================================
   function updateMoneyDisplays() {
-    const str = `¥${saveData.money.toLocaleString()}`;
+    const str = devMode ? 'DEV FREE' : `¥${saveData.money.toLocaleString()}`;
     document.getElementById('topMoney').textContent = str;
-    document.getElementById('garageMoney').textContent = `予算: ${str}`;
+    document.getElementById('garageMoney').textContent = devMode ? '予算: DEV MODE (全解放)' : `予算: ${str}`;
   }
 
   function renderGarage() {
-    updateMoneyDisplays();
     updateDevModeBanners();
+    updateMoneyDisplays();
     const eq = getActiveEquip();
 
-    // 1. Player CPUs grouped by Tier 1 / 2 / 3
+    // 1. CPU Shop (3 Tiers x 2 Styles)
     const cpuGrid = document.getElementById('cpuShopGrid');
     cpuGrid.innerHTML = '';
     [1, 2, 3].forEach(tierNum => {
@@ -1138,8 +1149,8 @@
       const group = document.createElement('div');
       group.className = 'tier-group';
       group.innerHTML = `<div class="tier-title">${list[0].tierLabel}</div>`;
-      const cardsWrap = document.createElement('div');
-      cardsWrap.className = 'tier-cards';
+      const cards = document.createElement('div');
+      cards.className = 'tier-cards';
 
       list.forEach(c => {
         const owned = devMode || saveData.unlockedCpus.includes(c.id);
@@ -1148,15 +1159,13 @@
         const card = document.createElement('button');
         card.type = 'button';
         card.className = `item-card ${equipped ? 'selected' : ''} ${!owned ? 'locked' : ''} ${affordable ? 'affordable' : ''}`;
-        const badgeText = devMode
-          ? (equipped ? '✔ 装備中 (DEV解放)' : '🛠️ DEV解放')
-          : (owned ? (equipped ? '✔ 装備中' : '所持済') : `¥${c.price.toLocaleString()} 購入`);
-        const badgeClass = devMode ? 'dev-free' : (owned ? 'owned' : (affordable ? '' : 'cant-afford'));
         card.innerHTML = `
           <div class="item-name"><span class="color-dot" style="background:${c.pcbRim}"></span>${c.name}</div>
           <div class="item-tag">${c.style}</div>
-          <div class="item-desc">${c.desc} (質量${c.mass.toFixed(2)} / RPM${c.maxRpm.toLocaleString()})</div>
-          <div class="price-badge ${badgeClass}">${badgeText}</div>
+          <div class="item-desc">${c.desc}</div>
+          <div class="price-badge ${devMode ? 'dev-free' : (owned ? 'owned' : (affordable ? '' : 'cant-afford'))}">
+            ${devMode ? (equipped ? '✔ 装備中 (DEV)' : 'DEV 解放済') : (owned ? (equipped ? '✔ 装備中' : '所持済') : `¥${c.price.toLocaleString()} 購入`)}
+          </div>
         `;
         card.onclick = () => {
           sfx.init();
@@ -1176,9 +1185,9 @@
             renderGarage();
           }
         };
-        cardsWrap.appendChild(card);
+        cards.appendChild(card);
       });
-      group.appendChild(cardsWrap);
+      group.appendChild(cards);
       cpuGrid.appendChild(group);
     });
 
@@ -1192,14 +1201,12 @@
       const card = document.createElement('button');
       card.type = 'button';
       card.className = `item-card ${equipped ? 'selected' : ''} ${!owned ? 'locked' : ''} ${affordable ? 'affordable' : ''}`;
-      const badgeText = devMode
-        ? (equipped ? '✔ 装備中 (DEV)' : '🛠️ DEV解放')
-        : (owned ? (equipped ? '✔ 装備中' : '所持済') : `¥${p.price.toLocaleString()}`);
-      const badgeClass = devMode ? 'dev-free' : (owned ? 'owned' : (affordable ? '' : 'cant-afford'));
       card.innerHTML = `
         <div class="item-name">${p.name}</div>
-        <div class="item-desc">${p.desc} (冷却${p.cooling.toFixed(2)}x)</div>
-        <div class="price-badge ${badgeClass}">${badgeText}</div>
+        <div class="item-desc">${p.desc}</div>
+        <div class="price-badge ${devMode ? 'dev-free' : (owned ? 'owned' : (affordable ? '' : 'cant-afford'))}">
+          ${devMode ? (equipped ? '✔ 装備中 (DEV)' : 'DEV 解放済') : (owned ? (equipped ? '✔ 装備中' : '所持済') : `¥${p.price.toLocaleString()}`)}
+        </div>
       `;
       card.onclick = () => {
         sfx.init();
@@ -1232,14 +1239,12 @@
       const card = document.createElement('button');
       card.type = 'button';
       card.className = `item-card ${equipped ? 'selected' : ''} ${!owned ? 'locked' : ''} ${affordable ? 'affordable' : ''}`;
-      const badgeText = devMode
-        ? (equipped ? '✔ 装備中 (DEV)' : '🛠️ DEV解放')
-        : (owned ? (equipped ? '✔ 装備中' : '所持済') : `¥${p.price.toLocaleString()}`);
-      const badgeClass = devMode ? 'dev-free' : (owned ? 'owned' : (affordable ? '' : 'cant-afford'));
       card.innerHTML = `
         <div class="item-name">${p.name}</div>
         <div class="item-desc">${p.desc}</div>
-        <div class="price-badge ${badgeClass}">${badgeText}</div>
+        <div class="price-badge ${devMode ? 'dev-free' : (owned ? 'owned' : (affordable ? '' : 'cant-afford'))}">
+          ${devMode ? (equipped ? '✔ 装備中 (DEV)' : 'DEV 解放済') : (owned ? (equipped ? '✔ 装備中' : '所持済') : `¥${p.price.toLocaleString()}`)}
+        </div>
       `;
       card.onclick = () => {
         sfx.init();
@@ -1262,7 +1267,7 @@
       psuGrid.appendChild(card);
     });
 
-    // 4. BIOS OC
+    // 4. BIOS OC Settings
     const biosGrid = document.getElementById('biosOcGrid');
     biosGrid.innerHTML = '';
     BIOS_OC_MODES.forEach(m => {
@@ -1288,37 +1293,52 @@
       biosGrid.appendChild(card);
     });
 
-    // 5. Opponent Selector: 3 Tiers x 2 Columns (Left: STRIKE, Right: RUSH)
+    // 5. Opponent CPU Grid (3 Tiers x 2 Styles, +1 Tier lock in normal mode)
     const oppGrid = document.getElementById('oppGrid');
     oppGrid.innerHTML = '';
+    const myCpuObj = CPUS.find(c => c.id === eq.cpu) || CPUS[0];
+    const maxAllowedTier = myCpuObj.tier + 1;
+
+    // Auto-fallback if currently selected opponent is locked in normal mode
+    const curOppObj = CPUS.find(c => c.id === eq.opponentCpu) || CPUS[1];
+    if (!devMode && curOppObj.tier > maxAllowedTier) {
+      const fallback = CPUS.find(c => c.tier <= maxAllowedTier && c.id !== myCpuObj.id) || CPUS[0];
+      saveData.equipped.opponentCpu = fallback.id;
+    }
+
     [1, 2, 3].forEach(tierNum => {
+      const pairWrap = document.createElement('div');
+      pairWrap.className = 'opp-pair';
       const list = CPUS.filter(c => c.tier === tierNum);
-      const group = document.createElement('div');
-      group.className = 'tier-group';
-      group.innerHTML = `<div class="tier-title">${list[0].tierLabel}（左：⚡少コア一撃 ／ 右：🌀多コア連撃）</div>`;
-      const pair = document.createElement('div');
-      pair.className = 'opp-pair';
 
       list.forEach(c => {
-        const selected = eq.opponentCpu === c.id;
+        const isLocked = !devMode && c.tier > maxAllowedTier;
+        const selected = !isLocked && eq.opponentCpu === c.id;
         const wins = saveData.winsByCpu[c.id] || 0;
-        const isStrike = c.combatType === 'single';
+        const typePill = c.combatType === 'single'
+          ? '<span class="type-pill-strike">⚡ 一撃</span>'
+          : '<span class="type-pill-rush">🌀 連撃</span>';
+        const winPill = `<span class="win-pill ${wins === 0 ? 'zero' : ''}">${wins > 0 ? `🏆 ${wins}勝` : '未撃破'}</span>`;
+
         const card = document.createElement('button');
         card.type = 'button';
-        card.className = `opp-card ${selected ? 'selected' : ''}`;
+        card.disabled = isLocked;
+        card.className = `opp-card ${selected ? 'selected' : ''} ${isLocked ? 'locked' : ''}`;
         card.innerHTML = `
           <div class="opp-top-row">
-            <div class="item-name"><span class="color-dot" style="background:${c.pcbRim}"></span>${c.name}</div>
-            <span class="win-pill ${wins === 0 ? 'zero' : ''}">${wins > 0 ? `🏆 ${wins}勝` : '未撃破'}</span>
+            <div class="opp-badges"><span class="tier-pill">Tier ${c.tier}</span>${typePill}</div>
+            ${winPill}
           </div>
-          <div class="opp-badges">
-            <span class="tier-pill">Tier ${c.tier}</span>
-            <span class="${isStrike ? 'type-pill-strike' : 'type-pill-rush'}">${isStrike ? '⚡ 少コア一撃' : '🌀 多コア連撃'}</span>
+          <div class="item-name"><span class="color-dot" style="background:${c.pcbRim}"></span>${c.name}</div>
+          <div class="item-desc">${c.cores}C${c.threads}T / ${c.clock.toFixed(1)}GHz ｜ ${c.aiEquipText}</div>
+          <div class="price-badge ${isLocked ? 'cant-afford' : ''}">
+            ${isLocked
+              ? `🔒 Tier ${c.tier - 1} 以上のCPU装備で解放`
+              : `勝利 ¥${c.winReward.toLocaleString()} ／ 参加賞 ¥${c.loseReward.toLocaleString()}`}
           </div>
-          <div class="item-desc">AI装備: ${c.aiEquipText} / 迎撃率${Math.round(c.aiCounter * 100)}%</div>
-          <div class="price-badge">${devMode ? '🛠️ DEV: 賞金・撃破数カウント無効' : `勝利 ¥${c.winReward.toLocaleString()} / 参加賞 ¥${c.loseReward.toLocaleString()}`}</div>
         `;
         card.onclick = () => {
+          if (isLocked) return;
           sfx.init();
           if (devMode) {
             devEquipped.opponentCpu = c.id;
@@ -1328,16 +1348,15 @@
           }
           renderGarage();
         };
-        pair.appendChild(card);
+        pairWrap.appendChild(card);
       });
 
-      group.appendChild(pair);
-      oppGrid.appendChild(group);
+      oppGrid.appendChild(pairWrap);
     });
   }
 
   // =========================================================================
-  // 7. PHASE 1: THERMAL PASTE MINI-GAME
+  // 7. PHASE 1: THERMAL PASTE TIMING MINI-GAME
   // =========================================================================
   function drawPastePreview(visual) {
     const c = pasteChipCtx;
@@ -1359,7 +1378,7 @@
     } else if (visual === 'ok') {
       c.beginPath(); c.arc(55, 55, 22, 0, Math.PI * 2); c.fill();
     } else if (visual === 'dry') {
-      c.beginPath(); c.arc(46, 48, 5, 0, Math.PI * 2); c.arc(64, 60, 4, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(46, 48, 6, 0, Math.PI * 2); c.arc(64, 60, 4, 0, Math.PI * 2); c.fill();
     } else if (visual === 'overflow') {
       c.fillStyle = 'rgba(148, 163, 184, 0.95)';
       c.beginPath(); c.arc(55, 55, 38, 0, Math.PI * 2); c.fill();
@@ -1380,7 +1399,6 @@
         selectedPasteStyle = s.id;
         renderPasteStyles();
         updatePasteZones();
-        if (s.id === 'dry') confirmPaste();
       };
       wrap.appendChild(b);
     });
@@ -1403,8 +1421,7 @@
     arenaBanner.classList.remove('show');
     phase = 'paste';
     pasteLocked = false;
-    if (selectedPasteStyle === 'dry') selectedPasteStyle = 'pea';
-    pastePos = 8;
+    pastePos = 10;
     pasteDir = 1;
     document.getElementById('pasteResultText').textContent = '';
     renderPasteStyles();
@@ -1420,7 +1437,7 @@
 
     if (st.id === 'dry') {
       pasteOutcome = {
-        label: '乾式直付け(爆熱)', coolMult: 0.55, heatMult: 1.32, dragMult: 1.0,
+        label: '乾式直付け(爆熱特化)', coolMult: 0.55, heatMult: 1.55, dragMult: 1.0,
         atkMult: 1.25, speedMult: 1.12, rewardMult: 1.30, isDry: true, visual: 'dry'
       };
       sfx.playPaste(false);
@@ -1428,7 +1445,7 @@
       const dist = Math.abs(pastePos - 50);
       if (dist <= st.perfectW / 2) {
         pasteOutcome = {
-          label: '完璧な薄膜', coolMult: st.perfectCool, heatMult: 0.9, dragMult: 1.0,
+          label: '完璧な薄膜', coolMult: st.perfectCool, heatMult: 0.88, dragMult: 1.0,
           atkMult: 1.0, speedMult: 1.0, rewardMult: 1.0, isDry: false, visual: 'perfect'
         };
         sfx.playPaste(true);
