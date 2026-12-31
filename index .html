@@ -1,0 +1,3076 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CPUブレード (CPU-BLADE) - マザーボード回転バトル</title>
+<meta name="description" content="CPUのクロック周波数＝回転数だと思っていた勘違いから生まれた、自作PCパーツ×ベイブレード風回転バトルゲーム！">
+<meta property="og:title" content="CPUブレード (CPU-BLADE) - マザーボード回転バトル">
+<meta property="og:description" content="少コア一撃でI/Oポートへ弾き飛ばすか、多コア連撃で焼き切るか。7秒CT制必殺技・グリス塗り・BIOS OC・鍔迫り合いQTE搭載！">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root {
+    --bg-pcb: #050f0b;
+    --bg-panel: rgba(8, 20, 16, 0.94);
+    --border-gold: rgba(234, 179, 8, 0.45);
+    --border-cyan: rgba(56, 189, 248, 0.45);
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --crimson: #ef4444;
+    --emerald: #10b981;
+    --gold: #eab308;
+    --purple: #a855f7;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --mono: 'Consolas', 'Courier New', ui-monospace, SFMono-Regular, monospace;
+    --sans: 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', system-ui, -apple-system, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-pcb);
+    color: var(--text-main);
+    font-family: var(--sans);
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 45%, rgba(16, 68, 48, 0.42) 0%, rgba(4, 11, 8, 0.97) 78%),
+      linear-gradient(rgba(52, 211, 153, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(52, 211, 153, 0.04) 1px, transparent 1px);
+    background-size: 100% 100%, 32px 32px, 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* Top Bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 14px;
+    background: rgba(4, 13, 10, 0.94);
+    border-bottom: 1px solid var(--border-gold);
+    flex-shrink: 0;
+    gap: 8px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand-chip {
+    width: 30px; height: 30px; border-radius: 6px;
+    background: linear-gradient(135deg, #0f766e, #0284c7);
+    border: 2px solid var(--gold);
+    display: grid; place-items: center;
+    font-family: var(--mono); font-size: 10px; font-weight: 900; color: #fef08a;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+  }
+  .brand-title { font-size: 16px; font-weight: 900; letter-spacing: 0.04em; display: flex; align-items: baseline; gap: 8px; }
+  .brand-sub { font-family: var(--mono); font-size: 10px; color: var(--gold); font-weight: 700; }
+
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .money-pill {
+    font-family: var(--mono); font-size: 13px; font-weight: 900; color: #fef08a;
+    background: rgba(234, 179, 8, 0.14); border: 1px solid rgba(234, 179, 8, 0.5);
+    border-radius: 999px; padding: 4px 12px;
+  }
+  .icon-btn {
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.18);
+    color: var(--text-main); border-radius: 8px; padding: 5px 10px;
+    font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.14s ease;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .icon-btn:hover { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); }
+
+  /* DEV MODE Banner & Toggle */
+  .dev-toggle-btn {
+    background: rgba(168, 85, 247, 0.14);
+    border: 1.5px solid rgba(168, 85, 247, 0.55);
+    color: #e9d5ff;
+    border-radius: 8px;
+    padding: 5px 11px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .dev-toggle-btn:hover { background: rgba(168, 85, 247, 0.28); border-color: #d8b4fe; }
+  .dev-toggle-btn.active {
+    background: linear-gradient(135deg, #7e22ce, #c026d3);
+    border-color: #fef08a;
+    color: #fff;
+    box-shadow: 0 0 16px rgba(192, 38, 211, 0.6);
+  }
+  .dev-banner {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 5px 12px;
+    background: linear-gradient(90deg, rgba(88, 28, 135, 0.92), rgba(162, 28, 175, 0.92), rgba(88, 28, 135, 0.92));
+    border-bottom: 1.5px solid #facc15;
+    color: #fef08a;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 900;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .dev-banner.show { display: flex; }
+  .dev-banner.inline-card {
+    border: 1.5px solid #facc15;
+    border-radius: 8px;
+    width: 100%;
+  }
+  .price-badge.dev-free { color: #e879f9; }
+
+  /* Main Stage */
+  .main-stage {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: 268px 1fr 268px;
+    align-items: center; gap: 10px; padding: 8px 14px; position: relative;
+  }
+
+  /* HUD Cards */
+  .hud-card {
+    background: var(--bg-panel); border: 1px solid var(--border-cyan);
+    border-radius: 12px; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 6px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+    align-self: start; margin-top: 4px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .hud-card.enemy { border-color: rgba(239, 68, 68, 0.5); }
+  .hud-card.is-hot { border-color: var(--amber); box-shadow: 0 0 18px rgba(245, 158, 11, 0.45); }
+  .hud-card.is-throttling {
+    border-color: var(--crimson); box-shadow: 0 0 20px rgba(239, 68, 68, 0.55);
+    animation: hudFlicker 0.22s infinite alternate;
+  }
+  @keyframes hudFlicker { from { opacity: 0.86; } to { opacity: 1; } }
+
+  .hud-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .hud-role { font-family: var(--mono); font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; }
+  .role-p { background: rgba(0, 245, 212, 0.18); color: #00f5d4; border: 1px solid rgba(0, 245, 212, 0.45); }
+  .role-e { background: rgba(255, 59, 107, 0.2); color: #ff6b8b; border: 1px solid rgba(255, 59, 107, 0.45); }
+  .hud-name { font-size: 13.5px; font-weight: 900; }
+  .hud-meta { font-family: var(--mono); font-size: 10px; color: var(--text-muted); }
+  .hud-style-tag { font-size: 10px; font-weight: 700; color: #fde68a; }
+
+  .meter-block { display: flex; flex-direction: column; gap: 2px; }
+  .meter-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5px; color: var(--text-muted); }
+  .meter-val { font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--text-main); }
+  .bar-track {
+    width: 100%; height: 8px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08); overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .bar-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.06s linear; }
+  .bar-rpm-p { background: linear-gradient(90deg, #0284c7, #00f5d4, #7dd3fc); }
+  .bar-rpm-e { background: linear-gradient(90deg, #b91c1c, #ff3b6b, #fb923c); }
+  .bar-temp { background: linear-gradient(90deg, #22c55e 0%, #eab308 60%, #f97316 80%, #ef4444 100%); }
+  .bar-ct-p { background: linear-gradient(90deg, #0284c7, #38bdf8, #facc15); }
+  .bar-ct-e { background: linear-gradient(90deg, #991b1b, #ef4444, #facc15); }
+  .bar-ct-ready { background: linear-gradient(90deg, #facc15, #fef08a, #f59e0b) !important; box-shadow: 0 0 10px rgba(250, 204, 21, 0.7); }
+
+  .badge-row { display: flex; flex-wrap: wrap; gap: 4px; min-height: 20px; margin-top: 2px; }
+  .status-badge {
+    font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 5px;
+    display: inline-flex; align-items: center; gap: 3px; line-height: 1.25;
+  }
+  .b-ready { background: rgba(234, 179, 8, 0.24); color: #fef08a; border: 1px solid var(--gold); }
+  .b-ct { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+  .b-sock { background: rgba(16, 185, 129, 0.24); color: #a7f3d0; border: 1px solid var(--emerald); }
+  .b-hot { background: rgba(245, 158, 11, 0.24); color: #fde68a; border: 1px solid var(--amber); }
+  .b-th { background: rgba(239, 68, 68, 0.30); color: #fecaca; border: 1px solid var(--crimson); }
+  .b-pin { background: rgba(168, 85, 247, 0.28); color: #e9d5ff; border: 1px solid var(--purple); }
+  .b-melt { background: #dc2626; color: #fff; border: 1px solid #fef08a; animation: hudFlicker 0.18s infinite alternate; }
+
+  /* Arena Canvas */
+  .arena-wrap {
+    position: relative; width: 100%; height: 100%; min-height: 0;
+    display: flex; align-items: center; justify-content: center; padding: 2px;
+  }
+  #gameCanvas {
+    aspect-ratio: 1 / 1; max-width: 100%; max-height: 100%;
+    width: auto; height: auto; display: block; touch-action: none;
+  }
+
+  /* Cut-in & QTE Banner */
+  .arena-banner {
+    position: absolute; left: 50%; top: 11%; transform: translateX(-50%);
+    z-index: 15; pointer-events: none; text-align: center;
+    width: min(94%, 455px); display: none;
+  }
+  .arena-banner.show { display: block; }
+  .cutin-box {
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.96), rgba(185, 28, 28, 0.95), rgba(15, 23, 42, 0.96));
+    border: 2px solid #fde047; border-radius: 12px; padding: 10px 16px;
+    box-shadow: 0 0 32px rgba(250, 204, 21, 0.6); animation: popIn 0.14s ease-out;
+  }
+  .cutin-box.direct-p {
+    background: linear-gradient(90deg, rgba(8, 24, 38, 0.96), rgba(2, 132, 199, 0.95), rgba(8, 24, 38, 0.96));
+    border-color: #00f5d4;
+    box-shadow: 0 0 32px rgba(0, 245, 212, 0.6);
+  }
+  .cutin-box.locked-warn {
+    background: linear-gradient(90deg, rgba(24, 10, 14, 0.96), rgba(153, 27, 27, 0.96), rgba(24, 10, 14, 0.96));
+    border-color: #f87171;
+    box-shadow: 0 0 32px rgba(239, 68, 68, 0.75);
+  }
+  .cutin-title { font-size: 18px; font-weight: 900; color: #fef08a; text-shadow: 0 2px 10px rgba(0,0,0,0.85); }
+  .cutin-sub { font-family: var(--mono); font-size: 12px; font-weight: 800; color: #fff; margin-top: 3px; }
+  .cutin-timer-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(0,0,0,0.5); margin-top: 7px; overflow: hidden; }
+  .cutin-timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #facc15, #ef4444); transition: width 0.04s linear; }
+
+  .qte-box {
+    background: rgba(9, 17, 28, 0.95); border: 2px solid var(--cyan);
+    border-radius: 14px; padding: 10px 14px; box-shadow: 0 0 32px rgba(56, 189, 248, 0.55);
+  }
+  .qte-header { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 12px; font-weight: 900; margin-bottom: 6px; }
+  .qte-bar-wrap { position: relative; width: 100%; height: 22px; border-radius: 999px; background: linear-gradient(90deg, #dc2626, #ef4444); border: 2px solid #fff; overflow: hidden; }
+  .qte-bar-player { height: 100%; width: 50%; background: linear-gradient(90deg, #0284c7, #00f5d4, #fde047); transition: width 0.05s linear; }
+  .qte-mid-line { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; background: #fff; transform: translateX(-50%); }
+
+  @keyframes popIn { from { transform: scale(0.86); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* Bottom Bar */
+  .bottom-bar {
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+    padding: 8px 16px 11px;
+    background: linear-gradient(to top, rgba(4, 12, 9, 0.97), rgba(4, 12, 9, 0.65));
+    border-top: 1px solid rgba(234, 179, 8, 0.25); flex-shrink: 0;
+  }
+  .ult-btn {
+    position: relative; overflow: hidden;
+    min-width: 300px; padding: 10px 22px; border-radius: 12px;
+    border: 2px solid var(--gold); background: linear-gradient(135deg, #b45309, #dc2626);
+    color: #fff; font-size: 15px; font-weight: 900; letter-spacing: 0.04em;
+    cursor: pointer; box-shadow: 0 4px 20px rgba(234, 179, 8, 0.4);
+    transition: transform 0.08s, box-shadow 0.12s; display: flex; flex-direction: column;
+    align-items: center; line-height: 1.2; touch-action: manipulation;
+  }
+  .ult-btn-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    background: rgba(250, 204, 21, 0.22); pointer-events: none; transition: width 0.06s linear;
+  }
+  .ult-btn-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
+  .ult-btn small { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: #fef08a; margin-top: 2px; }
+  .ult-btn:active { transform: translateY(2px) scale(0.97); }
+  .ult-btn.counter-mode {
+    background: linear-gradient(135deg, #ef4444, #facc15); border-color: #fff;
+    box-shadow: 0 0 28px rgba(250, 204, 21, 0.95); animation: pulseBtn 0.24s infinite alternate;
+  }
+  .ult-btn.qte-mode {
+    background: linear-gradient(135deg, #0284c7, #00f5d4, #facc15); border-color: #fff;
+    box-shadow: 0 0 30px rgba(56, 189, 248, 0.95);
+  }
+  .ult-btn.locked-mode {
+    background: linear-gradient(135deg, #450a0a, #7f1d1d); border-color: #f87171;
+    opacity: 0.92; cursor: not-allowed;
+  }
+  .ult-btn:disabled:not(.locked-mode) {
+    background: rgba(30, 41, 59, 0.85); border-color: rgba(148, 163, 184, 0.4);
+    opacity: 0.72; cursor: not-allowed; box-shadow: none; animation: none;
+  }
+  @keyframes pulseBtn { from { transform: scale(1); } to { transform: scale(1.04); } }
+
+  .controls-hint { font-size: 11px; color: var(--text-muted); display: flex; flex-direction: column; gap: 3px; }
+  .kbd {
+    display: inline-block; font-family: var(--mono); font-size: 10px; padding: 1px 5px;
+    border-radius: 4px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); color: #e2e8f0;
+  }
+
+  /* Overlays */
+  .overlay {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center;
+    padding: 12px; background: rgba(4, 11, 8, 0.85); backdrop-filter: blur(6px);
+  }
+  .overlay.hidden { display: none; }
+
+  /* Garage Card */
+  .garage-card {
+    width: 100%; max-width: 960px; max-height: 94vh; overflow-y: auto;
+    background: rgba(8, 20, 16, 0.98); border: 1.5px solid var(--border-gold);
+    border-radius: 16px; padding: 15px 18px;
+    box-shadow: 0 22px 64px rgba(0,0,0,0.75);
+    display: flex; flex-direction: column; gap: 11px;
+  }
+  .garage-header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; flex-wrap: wrap; gap: 8px;
+  }
+  .garage-title { font-size: 18px; font-weight: 900; color: #fef08a; }
+  .garage-sub { font-size: 11.5px; color: var(--text-muted); }
+
+  .legend-box {
+    background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 10px; padding: 8px 12px; font-size: 11px; line-height: 1.55; color: #cbd5e1;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .legend-box b { color: #fef08a; }
+
+  .section-label { font-size: 12px; font-weight: 800; color: var(--cyan); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .cpu-grid { display: flex; flex-direction: column; gap: 7px; }
+  .tier-group { background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.09); border-radius: 10px; padding: 7px 9px; }
+  .tier-title { font-family: var(--mono); font-size: 11px; font-weight: 800; color: #fde047; margin-bottom: 5px; }
+  .tier-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+
+  .item-card {
+    background: rgba(255,255,255,0.04); border: 1.5px solid rgba(255,255,255,0.14);
+    border-radius: 10px; padding: 7px 9px; cursor: pointer; text-align: left;
+    color: var(--text-main); transition: all 0.14s ease; display: flex; flex-direction: column; gap: 2px;
+  }
+  .item-card:hover { background: rgba(56, 189, 248, 0.1); border-color: rgba(56, 189, 248, 0.5); }
+  .item-card.selected { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); box-shadow: 0 0 14px rgba(56, 189, 248, 0.35); }
+  .item-card.locked { background: rgba(15, 23, 42, 0.65); border-color: rgba(148, 163, 184, 0.2); }
+  .item-card.locked.affordable { border-color: rgba(234, 179, 8, 0.7); background: rgba(234, 179, 8, 0.08); }
+
+  .item-name { font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 5px; }
+  .color-dot { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+  .item-tag { font-size: 10px; font-weight: 700; color: #fde68a; }
+  .item-desc { font-family: var(--mono); font-size: 9.8px; color: #cbd5e1; line-height: 1.3; }
+  .price-badge { margin-top: auto; padding-top: 3px; font-family: var(--mono); font-size: 10.5px; font-weight: 900; color: #facc15; }
+  .price-badge.owned { color: #34d399; }
+  .price-badge.cant-afford { color: #94a3b8; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .part-box { background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 9px; }
+  .part-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  .bios-box { background: rgba(14, 18, 38, 0.92); border: 1.5px solid rgba(239, 68, 68, 0.55); border-radius: 10px; padding: 9px; }
+  .bios-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .bios-card {
+    background: rgba(255,255,255,0.04); border: 1.5px solid rgba(255,255,255,0.16);
+    border-radius: 8px; padding: 8px; cursor: pointer; text-align: left; color: var(--text-main); transition: all 0.14s;
+  }
+  .bios-card:hover { border-color: rgba(250, 204, 21, 0.6); }
+  .bios-card.selected { background: rgba(239, 68, 68, 0.24); border-color: #facc15; box-shadow: 0 0 14px rgba(239, 68, 68, 0.4); }
+  .bios-risk { font-family: var(--mono); font-size: 10px; font-weight: 800; color: #fca5a5; margin-top: 3px; }
+
+  /* Opponent CPU Selector (3 Tiers x 2 Columns: STRIKE / RUSH) */
+  .opp-tier-list { display: flex; flex-direction: column; gap: 7px; }
+  .opp-pair { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .opp-card {
+    background: rgba(239, 68, 68, 0.07); border: 1.5px solid rgba(239, 68, 68, 0.28);
+    border-radius: 10px; padding: 8px 10px; cursor: pointer; text-align: left; color: var(--text-main);
+    transition: all 0.14s ease; display: flex; flex-direction: column; gap: 3px;
+  }
+  .opp-card:hover { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.65); }
+  .opp-card.selected { background: rgba(239, 68, 68, 0.26); border-color: #facc15; box-shadow: 0 0 14px rgba(239, 68, 68, 0.4); }
+  .opp-card.locked {
+    background: rgba(15, 23, 42, 0.68);
+    border-color: rgba(148, 163, 184, 0.24);
+    opacity: 0.58;
+    cursor: not-allowed;
+  }
+  .opp-card.locked:hover { background: rgba(15, 23, 42, 0.68); border-color: rgba(148, 163, 184, 0.24); }
+  .opp-top-row { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .opp-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .tier-pill {
+    font-family: var(--mono); font-size: 9.5px; font-weight: 900; padding: 1px 6px; border-radius: 4px;
+    background: rgba(234, 179, 8, 0.2); color: #fef08a; border: 1px solid rgba(234, 179, 8, 0.45);
+  }
+  .type-pill-strike {
+    font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 4px;
+    background: rgba(245, 158, 11, 0.22); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.45);
+  }
+  .type-pill-rush {
+    font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 4px;
+    background: rgba(56, 189, 248, 0.2); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45);
+  }
+  .win-pill {
+    font-family: var(--mono); font-size: 9.5px; font-weight: 900; padding: 1px 6px; border-radius: 999px;
+    background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45);
+  }
+  .win-pill.zero { background: rgba(148, 163, 184, 0.14); color: #94a3b8; border-color: rgba(148, 163, 184, 0.3); }
+
+  .garage-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.1); }
+  .reset-btn { background: transparent; border: 1px solid rgba(148,163,184,0.35); color: var(--text-muted); padding: 8px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+  .reset-btn:hover { border-color: var(--crimson); color: #fecaca; }
+  .cta-btn {
+    background: linear-gradient(135deg, #0284c7, #10b981); color: #fff; border: 2px solid #fef08a;
+    border-radius: 10px; padding: 11px 22px; font-size: 15px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35); transition: transform 0.1s, filter 0.14s;
+  }
+  .cta-btn:hover { filter: brightness(1.1); }
+  .cta-btn:active { transform: scale(0.98); }
+
+  /* Mini-game Boxes */
+  .mini-box {
+    width: 100%; max-width: 530px; background: rgba(8, 20, 16, 0.98);
+    border: 1.5px solid var(--border-gold); border-radius: 16px; padding: 20px 22px;
+    text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.75);
+  }
+  .mini-box h2 { font-size: 19px; font-weight: 900; color: #fef08a; }
+  .mini-box p { font-size: 12.5px; color: var(--text-muted); }
+
+  .paste-styles { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .style-btn {
+    background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.16);
+    border-radius: 9px; padding: 8px 10px; color: var(--text-main); cursor: pointer;
+    text-align: left; display: flex; flex-direction: column; gap: 2px; transition: all 0.14s;
+  }
+  .style-btn strong { font-size: 12.5px; }
+  .style-btn small { font-size: 10.5px; color: var(--text-muted); }
+  .style-btn.selected { background: rgba(56, 189, 248, 0.2); border-color: var(--cyan); box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
+
+  .chip-preview-wrap {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 10px 14px; width: 100%;
+  }
+
+  .gauge-track {
+    position: relative; width: 100%; height: 26px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.24); overflow: hidden;
+  }
+  .gauge-zone-ok { position: absolute; top: 0; bottom: 0; background: rgba(16, 185, 129, 0.45); }
+  .gauge-zone-perfect { position: absolute; top: 0; bottom: 0; background: rgba(250, 204, 21, 0.88); }
+  .gauge-needle { position: absolute; top: -2px; bottom: -2px; left: 0%; width: 6px; margin-left: -3px; background: #fff; box-shadow: 0 0 10px #fff; border-radius: 3px; }
+  .paste-result-banner { min-height: 22px; font-size: 14.5px; font-weight: 900; color: #fde047; }
+  .action-stop-btn {
+    width: 100%; padding: 13px 18px; border-radius: 11px; border: 2px solid #fef08a;
+    background: linear-gradient(135deg, #d97706, #ef4444); color: #fff; font-size: 15px; font-weight: 900;
+    cursor: pointer; box-shadow: 0 6px 22px rgba(239, 68, 68, 0.4);
+  }
+  .action-stop-btn:active { transform: scale(0.98); }
+
+  /* Result Overlays */
+  .result-overlay { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .result-overlay.hidden { display: none; }
+
+  .result-overlay.mode-win {
+    background: radial-gradient(circle at 50% 30%, rgba(16, 185, 129, 0.95), rgba(6, 78, 59, 0.97) 68%, rgba(2, 44, 34, 0.99));
+    color: #fff;
+  }
+  .win-card {
+    max-width: 560px; width: 100%; background: rgba(6, 24, 18, 0.86);
+    border: 2.5px solid #facc15; border-radius: 18px; padding: 20px 22px;
+    text-align: center; display: flex; flex-direction: column; align-items: center; gap: 11px;
+    box-shadow: 0 0 50px rgba(250, 204, 21, 0.35), 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .giant-win-header { font-size: 38px; font-weight: 900; letter-spacing: 0.06em; color: #fef08a; text-shadow: 0 4px 18px rgba(250, 204, 21, 0.65); line-height: 1.1; }
+
+  .mini-bsod-monitor {
+    width: 100%; background: #0078d7; border: 3px solid #94a3b8; border-radius: 10px;
+    padding: 11px 14px; text-align: left; color: #fff; box-shadow: inset 0 0 16px rgba(0,0,0,0.25);
+  }
+  .mini-bsod-top { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 13px; font-weight: 900; color: #fef08a; margin-bottom: 4px; }
+  .mini-bsod-desc { font-size: 12px; line-height: 1.45; color: #e0f2fe; }
+
+  .result-overlay.mode-bsod { background: #0078d7; color: #fff; }
+  .bsod-box { max-width: 620px; width: 100%; display: flex; flex-direction: column; gap: 11px; }
+  .bsod-face { font-size: 62px; line-height: 1; font-weight: 300; }
+  .bsod-title { font-size: 16.5px; font-weight: 700; line-height: 1.5; }
+  .bsod-code { font-family: var(--mono); font-size: 12.5px; background: rgba(0,0,0,0.28); padding: 10px 12px; border-radius: 6px; }
+
+  .result-overlay.mode-lose {
+    background: radial-gradient(circle at 50% 30%, rgba(127, 29, 29, 0.94), rgba(30, 15, 20, 0.97) 70%, rgba(10, 10, 16, 0.99));
+    color: #f8fafc;
+  }
+  .lose-card {
+    max-width: 540px; width: 100%; background: rgba(18, 10, 14, 0.9);
+    border: 2.5px solid #ef4444; border-radius: 18px; padding: 20px 22px;
+    text-align: center; display: flex; flex-direction: column; align-items: center; gap: 11px;
+    box-shadow: 0 0 42px rgba(239, 68, 68, 0.35), 0 20px 60px rgba(0,0,0,0.65);
+  }
+  .giant-lose-header {
+    font-size: 36px; font-weight: 900; letter-spacing: 0.06em; color: #fecaca;
+    background: rgba(220, 38, 38, 0.9); border: 2px solid #fff; padding: 4px 18px;
+    border-radius: 10px; text-shadow: 0 3px 12px rgba(0,0,0,0.6); line-height: 1.15; display: inline-block;
+  }
+
+  .result-reason-text { font-size: 14.5px; font-weight: 800; color: #e2e8f0; }
+  .reward-box {
+    width: 100%; font-family: var(--mono); font-size: 15px; font-weight: 900; color: #fde047;
+    background: rgba(0,0,0,0.34); border: 1px solid rgba(250, 204, 21, 0.45);
+    padding: 9px 12px; border-radius: 8px; text-align: center;
+  }
+  .reward-box.penalty { color: #fecaca; border-color: #fca5a5; background: rgba(153, 27, 27, 0.48); }
+
+  .stats-table {
+    width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 14px;
+    font-size: 12px; padding: 10px 12px; border-radius: 8px; background: rgba(0,0,0,0.28);
+  }
+  .stat-cell { display: flex; justify-content: space-between; gap: 6px; border-bottom: 1px dashed rgba(255,255,255,0.16); padding-bottom: 2px; }
+  .stat-cell b { font-family: var(--mono); }
+
+  .result-actions { display: flex; gap: 8px; width: 100%; margin-top: 4px; flex-wrap: wrap; }
+  .res-btn { flex: 1; min-width: 120px; padding: 11px 12px; border-radius: 9px; font-size: 13.5px; font-weight: 800; cursor: pointer; border: 1.5px solid transparent; }
+  .res-btn-primary { background: #facc15; color: #111827; }
+  .res-btn-secondary { background: rgba(255,255,255,0.16); color: #fff; border-color: rgba(255,255,255,0.4); }
+  .res-btn-share { background: rgba(56, 189, 248, 0.22); color: #e0f2fe; border-color: rgba(56, 189, 248, 0.65); }
+
+  @media (max-width: 960px) {
+    .main-stage { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; padding: 6px 8px; gap: 6px; }
+    .hud-card { margin-top: 0; padding: 7px 9px; gap: 4px; }
+    .arena-wrap { grid-column: 1 / -1; grid-row: 2; }
+    .two-col, .tier-cards, .opp-pair { grid-template-columns: 1fr; }
+    .bios-grid { grid-template-columns: repeat(2, 1fr); }
+    .controls-hint { display: none; }
+    .ult-btn { width: 100%; max-width: 350px; min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-chip">CPU</div>
+      <div class="brand-title">
+        CPUブレード
+        <span class="brand-sub">CPU-BLADE</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="money-pill" id="topMoney">¥1,500</div>
+      <button class="icon-btn" id="openGarageBtn" type="button">⚙ ガレージ / ショップ</button>
+      <button class="icon-btn" id="muteBtn" type="button">🔊 SE: ON</button>
+    </div>
+  </header>
+  <div class="dev-banner" id="devBattleBanner">🛠️ DEV MODE（全パーツ解放・勝利数＆所持金変動なし）</div>
+
+  <!-- Main Stage -->
+  <main class="main-stage">
+    <!-- Player HUD -->
+    <section class="hud-card" id="pHud">
+      <div class="hud-header">
+        <span class="hud-role role-p">▼ YOU</span>
+        <span class="hud-meta" id="pMeta">T1 / 4C / 4.7GHz</span>
+      </div>
+      <div class="hud-name" id="pName">Core i3-14100</div>
+      <div class="hud-style-tag" id="pStyleTag">⚡ 少コア・一撃特化 (STRIKE)</div>
+      <div class="meter-block">
+        <div class="meter-label"><span>回転数 (RPM)</span><span class="meter-val" id="pRpmVal">100%</span></div>
+        <div class="bar-track"><div class="bar-fill bar-rpm-p" id="pRpmBar"></div></div>
+      </div>
+      <div class="meter-block">
+        <div class="meter-label"><span>CPU温度</span><span class="meter-val" id="pTempVal">34°C</span></div>
+        <div class="bar-track"><div class="bar-fill bar-temp" id="pTempBar"></div></div>
+      </div>
+      <div class="meter-block">
+        <div class="meter-label"><span>必殺技 (7.0s CT)</span><span class="meter-val" id="pCtVal">CT 2.0s</span></div>
+        <div class="bar-track"><div class="bar-fill bar-ct-p" id="pCtBar"></div></div>
+      </div>
+      <div class="badge-row" id="pBadges"></div>
+    </section>
+
+    <!-- Arena Canvas -->
+    <div class="arena-wrap">
+      <canvas id="gameCanvas" width="640" height="640"></canvas>
+      <div class="arena-banner" id="arenaBanner"></div>
+    </div>
+
+    <!-- Enemy HUD -->
+    <section class="hud-card enemy" id="eHud">
+      <div class="hud-header">
+        <span class="hud-role role-e">▼ ENEMY</span>
+        <span class="hud-meta" id="eMeta">T1 / 6C / 4.4GHz</span>
+      </div>
+      <div class="hud-name" id="eName">Ryzen 5 5600</div>
+      <div class="hud-style-tag" id="eStyleTag">🌀 多コア・連撃特化 (RUSH)</div>
+      <div class="meter-block">
+        <div class="meter-label"><span>回転数 (RPM)</span><span class="meter-val" id="eRpmVal">100%</span></div>
+        <div class="bar-track"><div class="bar-fill bar-rpm-e" id="eRpmBar"></div></div>
+      </div>
+      <div class="meter-block">
+        <div class="meter-label"><span>CPU温度</span><span class="meter-val" id="eTempVal">34°C</span></div>
+        <div class="bar-track"><div class="bar-fill bar-temp" id="eTempBar"></div></div>
+      </div>
+      <div class="meter-block">
+        <div class="meter-label"><span>敵 必殺技 (7.0s CT)</span><span class="meter-val" id="eCtVal">CT 2.0s</span></div>
+        <div class="bar-track"><div class="bar-fill bar-ct-e" id="eCtBar"></div></div>
+      </div>
+      <div class="badge-row" id="eBadges"></div>
+    </section>
+  </main>
+
+  <!-- Bottom Controls -->
+  <footer class="bottom-bar">
+    <div class="controls-hint">
+      <div><span class="kbd">SPACE</span>：必殺技（7秒CT制）＆ 鍔迫り合い連打</div>
+      <div><span class="kbd">WASD</span> / <span class="kbd">矢印</span> / ドラッグ：移動＆位置取り</div>
+    </div>
+    <button class="ult-btn" id="ultBtn" type="button" disabled>
+      <div class="ult-btn-fill" id="ultBtnFill"></div>
+      <div class="ult-btn-content" id="ultBtnContent">
+        <span>⏳ CT 2.0s</span>
+        <small>CT中は迎撃不可！相手のCTを見て仕掛けろ</small>
+      </div>
+    </button>
+    <div class="controls-hint" style="text-align:right">
+      <div>少コア(STRIKE)：壁激突→I/Oポート場外</div>
+      <div>多コア(RUSH)：張り付き連撃＆摩擦熱焼き</div>
+    </div>
+  </footer>
+</div>
+
+<!-- Garage / Shop Overlay -->
+<div class="overlay" id="garageOverlay">
+  <div class="garage-card">
+    <div class="garage-header">
+      <div>
+        <div class="garage-title">⚙ 自作ガレージ &amp; BIOSカスタマイズ</div>
+        <div class="garage-sub">各Tier2種（全6種）のCPUを集め、相手の必殺技CTを読み合ってマザーボードを制覇しよう！</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button class="dev-toggle-btn" id="devModeBtn" type="button">🛠️ DEV MODE: OFF</button>
+        <div class="money-pill" id="garageMoney">予算: ¥1,500</div>
+      </div>
+    </div>
+
+    <div class="dev-banner inline-card" id="devGarageBanner">🛠️ DEV MODE（全パーツ解放・勝利数＆所持金変動なし）</div>
+
+    <div class="legend-box">
+      <div>🔌 <b>緑の中央ソケット：</b>滞在でRPM回復＆急速冷却（100°C猶予1.0秒からの生還先）</div>
+      <div>🔥 <b>ホットゾーン (75〜89°C)：</b>火力+20%＆速度+12% ／ 90°C〜スロットリング ／ BSOD敗北はTier連動修理費</div>
+      <div>⚡ <b>必殺技 (7.0秒CT・案A)：</b>CT中は迎撃不可！相手がCT中なら直撃確定。青壁強打はWALL CRASH＆ピン折れ！</div>
+      <div>🚪 <b>3箇所のI/Oポート (赤口)：</b>強ノックバックや低RPMで押し出されると場外「安全な取り外しに失敗」</div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>1. マイCPU（全6種・同Tierは基本性能完全統一！必殺技スタイルで選択：左＝⚡一撃 ／ 右＝🌀連撃）</span></div>
+      <div class="cpu-grid" id="cpuShopGrid"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="part-box">
+        <div class="section-label"><span>2. 冷却パーツ（クーラー）</span></div>
+        <div class="part-grid" id="coolerShopGrid"></div>
+      </div>
+      <div class="part-box">
+        <div class="section-label"><span>3. 電源ユニット（ランチャー）</span></div>
+        <div class="part-grid" id="psuShopGrid"></div>
+      </div>
+    </div>
+
+    <div class="bios-box">
+      <div class="section-label" style="color:#fca5a5;">
+        <span>4. BIOS オーバークロック設定（ギャンブル要素：起動失敗で開幕BSOD！）</span>
+      </div>
+      <div class="bios-grid" id="biosOcGrid"></div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>5. 対戦相手CPUを選択（3 Tier × 左右2タイプから個別選択・CPU別に撃破数を記録）</span></div>
+      <div class="opp-tier-list" id="oppGrid"></div>
+    </div>
+
+    <div class="garage-footer">
+      <button class="reset-btn" id="resetSaveBtn" type="button">セーブ初期化</button>
+      <button class="cta-btn" id="goPasteBtn" type="button">バトル出撃（グリス塗りへ） →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Phase 1: Thermal Paste Timing Mini-Game -->
+<div class="overlay hidden" id="pasteOverlay">
+  <div class="mini-box">
+    <h2>🧪 PHASE 1: CPUグリス塗り</h2>
+    <p>塗り方を選んで、タイミングゲージの黄色ゾーンで止めよう！</p>
+    <div class="paste-styles" id="pasteStyles"></div>
+    <div class="chip-preview-wrap">
+      <canvas id="pasteChipCanvas" width="110" height="110"></canvas>
+      <div style="text-align:left; font-size:12px; color:#cbd5e1; max-width:260px;">
+        <div><b>早押し:</b> カスカス（冷却低下・発熱↑）</div>
+        <div><b>ジャスト:</b> 完璧な薄膜（冷却MAX）</div>
+        <div><b>遅押し:</b> はみ出し（やや鈍重）</div>
+        <div style="color:#fde047;"><b>スキップ:</b> 爆熱＆攻撃+25%・初速+12%・賞金+30%</div>
+      </div>
+    </div>
+    <div class="gauge-track">
+      <div class="gauge-zone-ok" id="pasteOkZone"></div>
+      <div class="gauge-zone-perfect" id="pastePerfectZone"></div>
+      <div class="gauge-needle" id="pasteNeedle"></div>
+    </div>
+    <div class="paste-result-banner" id="pasteResultText"></div>
+    <button class="action-stop-btn" id="pasteActionBtn" type="button">グリスを塗る！ (SPACE / クリック)</button>
+  </div>
+</div>
+
+<!-- Phase 2: PSU Launch Timing -->
+<div class="overlay hidden" id="launchOverlay">
+  <div class="mini-box">
+    <h2>⚡ PHASE 2: 3, 2, 1… 電源ON!!</h2>
+    <p id="launchPsuLabel">電源ユニットのパワーを溜めてシュート！</p>
+    <div class="gauge-track" style="background: linear-gradient(90deg, #1e293b 0%, #0284c7 45%, #22c55e 74%, #facc15 84%, #ef4444 96%);">
+      <div class="gauge-zone-perfect" style="left:78%; width:13%;"></div>
+      <div class="gauge-needle" id="launchNeedle"></div>
+    </div>
+    <button class="action-stop-btn" id="launchActionBtn" type="button">シュート！ (SPACE / クリック)</button>
+  </div>
+</div>
+
+<!-- Result Overlay -->
+<div class="result-overlay hidden" id="resultOverlay"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. MASTER DATA (6 CPUs: 2 per Tier with unified base stats per Tier)
+  // =========================================================================
+  const CPUS = [
+    // Tier 1（基本性能完全統一: mass 1.00, maxRpm 10000, power 1.00, spd 1.00, heatGen 1.00）
+    {
+      id: 'g7400', tier: 1, tierLabel: 'Tier 1：エントリー（基本性能統一）',
+      name: 'Pentium Gold G7400', short: 'G7400', price: 0, cores: 2, threads: 4, clock: 3.7,
+      style: '⚡ 一撃特化 (STRIKE)', combatType: 'single',
+      mass: 1.00, radius: 28, maxRpm: 10000, power: 1.00, spd: 1.00, heatGen: 1.00,
+      aiCool: 1.0, aiOc: 'stock', aiCounter: 0.65, winReward: 1400, loseReward: 150,
+      aiEquipText: 'リテール空冷 / 450W / 定格',
+      pcbColor: '#065f46', pcbRim: '#34d399', ihsColor: '#cbd5e1', ihsAccent: '#10b981',
+      desc: '2C4T / 3.7GHz｜初期装備。必殺技の一撃吹飛で壁激突＆場外を狙う'
+    },
+    {
+      id: 'r5_5600', tier: 1, tierLabel: 'Tier 1：エントリー（基本性能統一）',
+      name: 'Ryzen 5 5600', short: 'R5 5600', price: 4500, cores: 6, threads: 12, clock: 4.4,
+      style: '🌀 連撃特化 (RUSH)', combatType: 'multi',
+      mass: 1.00, radius: 28, maxRpm: 10000, power: 1.00, spd: 1.00, heatGen: 1.00,
+      aiCool: 1.0, aiOc: 'stock', aiCounter: 0.65, winReward: 1400, loseReward: 150,
+      aiEquipText: 'リテール空冷 / 450W / 定格',
+      pcbColor: '#064e3b', pcbRim: '#2dd4bf', ihsColor: '#d1fae5', ihsAccent: '#14b8a6',
+      desc: '6C12T / 4.4GHz｜必殺技の連撃で相手のRPMを削り、温度を跳ね上げる'
+    },
+
+    // Tier 2（基本性能完全統一: mass 1.38, maxRpm 13500, power 1.42, spd 1.06, heatGen 1.12）
+    {
+      id: 'i5_14600kf', tier: 2, tierLabel: 'Tier 2：ミドル〜ハイ（基本性能統一）',
+      name: 'Core i5-14600KF', short: 'i5-146KF', price: 15000, cores: 14, threads: 20, clock: 5.3,
+      style: '⚡ 一撃特化 (STRIKE)', combatType: 'single',
+      mass: 1.38, radius: 30, maxRpm: 13500, power: 1.42, spd: 1.06, heatGen: 1.12,
+      aiCool: 1.35, aiOc: 'light', aiCounter: 0.75, winReward: 3600, loseReward: 350,
+      aiEquipText: 'サイドフロー空冷 / 650W / 軽OC',
+      pcbColor: '#7f1d1d', pcbRim: '#ef4444', ihsColor: '#fef08a', ihsAccent: '#dc2626',
+      desc: '14C20T / 5.3GHz｜高質量からの一撃必殺で壁激突＆場外へ叩き込む'
+    },
+    {
+      id: 'r9_7900x', tier: 2, tierLabel: 'Tier 2：ミドル〜ハイ（基本性能統一）',
+      name: 'Ryzen 9 7900X', short: 'R9 7900X', price: 15000, cores: 12, threads: 24, clock: 5.6,
+      style: '🌀 連撃特化 (RUSH)', combatType: 'multi',
+      mass: 1.38, radius: 30, maxRpm: 13500, power: 1.42, spd: 1.06, heatGen: 1.12,
+      aiCool: 1.35, aiOc: 'light', aiCounter: 0.75, winReward: 3600, loseReward: 350,
+      aiEquipText: 'サイドフロー空冷 / 650W / 軽OC',
+      pcbColor: '#1e3a8a', pcbRim: '#60a5fa', ihsColor: '#e2e8f0', ihsAccent: '#2563eb',
+      desc: '12C24T / 5.6GHz｜必殺連撃で相手の回転数と排熱余裕を一気に奪う'
+    },
+
+    // Tier 3（基本性能完全統一: mass 1.82, maxRpm 18000, power 1.95, spd 1.12, heatGen 1.25）
+    {
+      id: 'i9_14900ks', tier: 3, tierLabel: 'Tier 3：フラッグシップ（基本性能統一）',
+      name: 'Core i9-14900KS', short: 'i9-149KS', price: 35000, cores: 24, threads: 32, clock: 6.2,
+      style: '⚡ 極限一撃 (STRIKE)', combatType: 'single',
+      mass: 1.82, radius: 32, maxRpm: 18000, power: 1.95, spd: 1.12, heatGen: 1.25,
+      aiCool: 1.75, aiOc: 'high', aiCounter: 0.84, winReward: 9500, loseReward: 700,
+      aiEquipText: '240mm簡易水冷 / 1000W / 高OC',
+      pcbColor: '#581c87', pcbRim: '#c084fc', ihsColor: '#f8fafc', ihsAccent: '#a855f7',
+      desc: '24C32T / 6.2GHz｜最強クラスの質量と一撃必殺でI/Oポートへ弾き飛ばす'
+    },
+    {
+      id: 'tr_7995wx', tier: 3, tierLabel: 'Tier 3：フラッグシップ（基本性能統一）',
+      name: 'Threadripper PRO 7995WX', short: 'TR 7995WX', price: 35000, cores: 96, threads: 192, clock: 5.1,
+      style: '🌀 最終連撃 (RUSH)', combatType: 'multi',
+      mass: 1.82, radius: 32, maxRpm: 18000, power: 1.95, spd: 1.12, heatGen: 1.25,
+      aiCool: 1.75, aiOc: 'high', aiCounter: 0.84, winReward: 9500, loseReward: 700,
+      aiEquipText: '240mm簡易水冷 / 1000W / 高OC',
+      pcbColor: '#1c1917', pcbRim: '#facc15', ihsColor: '#d6d3d1', ihsAccent: '#eab308',
+      desc: '96C192T / 5.1GHz｜最強クラスの質量と必殺連撃で相手を焼き切る'
+    }
+  ];
+
+  const COOLERS = [
+    { id: 'stock', name: 'リテール空冷', price: 0, cooling: 1.0, clashHeatMult: 1.0, desc: '標準冷却' },
+    { id: 'sideflow', name: 'サイドフロー空冷', price: 2200, cooling: 1.35, clashHeatMult: 0.82, desc: '高冷却・鍔迫り合い発熱↓' },
+    { id: 'aio240', name: '240mm 簡易水冷', price: 7500, cooling: 1.75, clashHeatMult: 0.65, desc: '超高冷却・安定放熱' },
+    { id: 'custom360', name: '360mm 本格水冷', price: 18000, cooling: 2.25, clashHeatMult: 0.48, desc: '極冷・爆熱ビルドの相棒' }
+  ];
+
+  const PSUS = [
+    { id: 'psu450', name: '450W BRONZE', price: 0, launchMult: 1.0, atkBoost: 1.0, explodeChance: 0, desc: '標準シュート' },
+    { id: 'psu650', name: '650W GOLD', price: 2500, launchMult: 1.12, atkBoost: 1.0, explodeChance: 0, desc: '安定高初速' },
+    { id: 'psu850', name: '850W PLATINUM', price: 8000, launchMult: 1.24, atkBoost: 1.0, explodeChance: 0, desc: '高出力＆安定' },
+    { id: 'psu1000', name: '1000W TITANIUM', price: 19000, launchMult: 1.38, atkBoost: 1.0, explodeChance: 0, desc: '安全＆極高初速' },
+    { id: 'psu1500', name: '格安爆弾 1500W', price: 1200, launchMult: 1.48, atkBoost: 1.15, explodeChance: 0.25, desc: '超初速＆火力+15%／25%で自爆BSOD!' }
+  ];
+
+  const BIOS_OC_MODES = [
+    { id: 'stock', name: '定格 (+0%)', perfMult: 1.0, bootFail: 0, heatMult: 1.0, desc: '性能+0% / 安定動作', riskText: '起動失敗 0%' },
+    { id: 'light', name: '軽OC (+15%)', perfMult: 1.15, bootFail: 0.05, heatMult: 1.18, desc: '性能+15% / やや発熱', riskText: '起動失敗 5%' },
+    { id: 'high', name: '高OC (+30%)', perfMult: 1.30, bootFail: 0.15, heatMult: 1.40, desc: '性能+30% / 高発熱', riskText: '起動失敗 15%' },
+    { id: 'limit', name: '限界電圧 (+50%)', perfMult: 1.50, bootFail: 0.30, heatMult: 1.70, desc: '性能+50% / 超爆熱', riskText: '起動失敗 30%' }
+  ];
+
+  const REPAIR_FEES_BY_TIER = { 1: 400, 2: 1000, 3: 2000 };
+
+  const PASTE_STYLES = [
+    { id: 'pea', name: '中央に米粒大', desc: '広めゾーン・完璧で冷却1.15x', perfectW: 18, okW: 42, perfectCool: 1.15, speed: 102 },
+    { id: 'x', name: 'バッテン塗り', desc: '中ゾーン・完璧で冷却1.25x', perfectW: 13, okW: 32, perfectCool: 1.25, speed: 128 },
+    { id: 'spatula', name: 'ヘラで均等塗り', desc: '激狭ゾーン・完璧で冷却1.45x', perfectW: 8, okW: 22, perfectCool: 1.45, speed: 154 },
+    { id: 'dry', name: 'スキップ (乾式直付け)', desc: '爆熱リスクの代わりに攻撃+25%・初速+12%・勝利賞金+30%', perfectW: 0, okW: 0, perfectCool: 0.55, speed: 0 }
+  ];
+
+  // =========================================================================
+  // 2. SAVE DATA (localStorage key: cpu_blade_save_v12) & DEV MODE
+  // =========================================================================
+  const SAVE_KEY = 'cpu_blade_save_v12';
+  const defaultSave = () => ({
+    money: 1500,
+    unlockedCpus: ['g7400'],
+    unlockedCoolers: ['stock'],
+    unlockedPsus: ['psu450'],
+    winsByCpu: {},
+    equipped: { cpu: 'g7400', cooler: 'stock', psu: 'psu450', biosOc: 'stock', opponentCpu: 'r5_5600' }
+  });
+
+  let saveData = defaultSave();
+  let devMode = false;
+  let devEquipped = null;
+
+  function getActiveEquip() {
+    return devMode && devEquipped ? devEquipped : saveData.equipped;
+  }
+
+  function sanitizeNormalEquip() {
+    if (!saveData.unlockedCpus.includes(saveData.equipped.cpu)) {
+      saveData.equipped.cpu = saveData.unlockedCpus[0] || 'g7400';
+    }
+    if (!saveData.unlockedCoolers.includes(saveData.equipped.cooler)) {
+      saveData.equipped.cooler = saveData.unlockedCoolers[0] || 'stock';
+    }
+    if (!saveData.unlockedPsus.includes(saveData.equipped.psu)) {
+      saveData.equipped.psu = saveData.unlockedPsus[0] || 'psu450';
+    }
+    const myCpu = CPUS.find(c => c.id === saveData.equipped.cpu) || CPUS[0];
+    const oppCpu = CPUS.find(c => c.id === saveData.equipped.opponentCpu) || CPUS[1];
+    if (oppCpu.tier > myCpu.tier + 1) {
+      const fallback = CPUS.find(c => c.tier <= myCpu.tier + 1 && c.id !== myCpu.id) || CPUS[0];
+      saveData.equipped.opponentCpu = fallback.id;
+    }
+  }
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        saveData = {
+          ...defaultSave(),
+          ...p,
+          winsByCpu: { ...(p.winsByCpu || {}) },
+          equipped: { ...defaultSave().equipped, ...(p.equipped || {}) }
+        };
+      }
+      sanitizeNormalEquip();
+    } catch (e) {}
+  }
+
+  function persistSave() {
+    if (devMode) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+  }
+
+  function updateDevModeBanners() {
+    const devBtn = document.getElementById('devModeBtn');
+    const battleBanner = document.getElementById('devBattleBanner');
+    const garageBanner = document.getElementById('devGarageBanner');
+    if (devBtn) {
+      devBtn.classList.toggle('active', devMode);
+      devBtn.textContent = devMode ? '🛠️ DEV MODE: ON' : '🛠️ DEV MODE: OFF';
+    }
+    if (battleBanner) battleBanner.classList.toggle('show', devMode);
+    if (garageBanner) garageBanner.classList.toggle('show', devMode);
+  }
+
+  function toggleDevMode() {
+    sfx.init();
+    devMode = !devMode;
+    if (devMode) {
+      devEquipped = { ...saveData.equipped };
+      sfx.playPaste(true);
+    } else {
+      devEquipped = null;
+      sanitizeNormalEquip();
+    }
+    updateDevModeBanners();
+    renderGarage();
+  }
+
+  loadSave();
+
+  // =========================================================================
+  // 3. WEB AUDIO API SFX ENGINE
+  // =========================================================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.whirOsc = null;
+      this.whirGain = null;
+    }
+
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        this.ctx = new AC();
+        this.whirOsc = this.ctx.createOscillator();
+        this.whirOsc.type = 'sawtooth';
+        const f = this.ctx.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = 300;
+        this.whirGain = this.ctx.createGain();
+        this.whirGain.gain.value = 0;
+        this.whirOsc.connect(f);
+        f.connect(this.whirGain);
+        this.whirGain.connect(this.ctx.destination);
+        this.whirOsc.start();
+      } catch (e) {}
+    }
+
+    updateLoops(active, avgRpmRatio) {
+      if (!this.ctx || this.muted || !active) {
+        if (this.whirGain && this.ctx) this.whirGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+        return;
+      }
+      const t = this.ctx.currentTime;
+      this.whirOsc.frequency.setTargetAtTime(70 + avgRpmRatio * 155, t, 0.05);
+      this.whirGain.gain.setTargetAtTime(0.015 + avgRpmRatio * 0.022, t, 0.05);
+    }
+
+    tone(type, f1, f2, dur, vol = 0.1) {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f1, t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+
+    playClang(intensity = 0.6) { this.tone('square', 380 + intensity * 560, 95, 0.13, 0.08 + intensity * 0.12); }
+    playHeavyBlow() {
+      this.tone('triangle', 175, 42, 0.24, 0.24);
+      this.tone('square', 480, 110, 0.15, 0.14);
+    }
+    playWallCrash() {
+      this.tone('sawtooth', 260, 60, 0.28, 0.22);
+      this.tone('square', 620, 140, 0.18, 0.14);
+    }
+    playGrind() { this.tone('sawtooth', 780 + Math.random() * 260, 320, 0.045, 0.06); }
+    playZap() { this.tone('sawtooth', 940, 140, 0.16, 0.11); }
+    playPaste(ok) { this.tone('sine', ok ? 520 : 240, ok ? 880 : 140, 0.18, 0.12); }
+    playLaunch(isMax) { this.tone('triangle', 180, isMax ? 960 : 560, 0.3, 0.13); }
+    playSiren() {
+      this.tone('sawtooth', 280, 980, 0.26, 0.14);
+      this.tone('triangle', 560, 1180, 0.22, 0.10);
+    }
+    playBuzzer() {
+      this.tone('square', 180, 120, 0.22, 0.12);
+    }
+    playWarnPulse() {
+      this.tone('sine', 880, 660, 0.09, 0.06);
+    }
+    playMash() { this.tone('square', 520 + Math.random() * 240, 880, 0.05, 0.08); }
+    playVictory() {
+      this.tone('triangle', 523, 523, 0.14, 0.12);
+      setTimeout(() => this.tone('triangle', 659, 659, 0.14, 0.12), 110);
+      setTimeout(() => this.tone('triangle', 784, 1046, 0.32, 0.14), 220);
+    }
+    playEnd(mode) {
+      if (mode === 'bsod') this.tone('sawtooth', 210, 52, 0.5, 0.16);
+      else if (mode === 'eject') this.tone('square', 460, 310, 0.25, 0.12);
+      else this.tone('sine', 520, 140, 0.45, 0.12);
+    }
+  }
+  const sfx = new SoundEngine();
+
+  // =========================================================================
+  // 4. ARENA & SPECIAL CONSTANTS
+  // =========================================================================
+  const LOGICAL_SIZE = 640;
+  const CX = 320;
+  const CY = 320;
+  const ARENA_RADIUS = 240;
+  const SOCKET_HALF = 40;
+  const OVERHEAT_GRACE_SEC = 1.0;
+  const SPECIAL_CT_SEC = 7.0;
+  const INITIAL_CT_SEC = 2.0;
+
+  const IO_PORTS = [
+    { angle: -Math.PI / 2, label: 'USB 3.0' },
+    { angle: Math.PI / 6, label: 'HDMI/DP' },
+    { angle: (5 * Math.PI) / 6, label: 'LAN/IO' }
+  ];
+  const IO_PORT_ANGLES = IO_PORTS.map(p => p.angle);
+  const IO_PORT_HALF_ARC = 0.24;
+
+  function normalizeAngleDiff(a, b) {
+    let diff = (a - b) % (Math.PI * 2);
+    if (diff > Math.PI) diff -= Math.PI * 2;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return Math.abs(diff);
+  }
+
+  function isAngleInIoPort(ang) {
+    return IO_PORT_ANGLES.some(pAng => normalizeAngleDiff(ang, pAng) <= IO_PORT_HALF_ARC);
+  }
+
+  function getNearestIoPortAngle(x, y) {
+    const ang = Math.atan2(y - CY, x - CX);
+    let best = IO_PORT_ANGLES[0];
+    let minD = Infinity;
+    for (const pAng of IO_PORT_ANGLES) {
+      const d = normalizeAngleDiff(ang, pAng);
+      if (d < minD) { minD = d; best = pAng; }
+    }
+    return best;
+  }
+
+  const CAPACITORS = [45, 135, 225, 315].map(deg => {
+    const a = (deg * Math.PI) / 180;
+    return { x: CX + Math.cos(a) * 145, y: CY + Math.sin(a) * 145, r: 14 };
+  });
+
+  // =========================================================================
+  // 5. GAME STATE & DOM REFS
+  // =========================================================================
+  let phase = 'garage';
+  let ultState = 'normal';
+  let ultTimer = 0;
+  let ultDuration = 0.95;
+  let ultInitiator = null;
+  let aiCounterPlanned = false;
+  let aiCounterDelay = 0;
+  let aiNextUltReadyAt = 4.5;
+  let qteBalance = 50;
+  let qtePlayerMashes = 0;
+  let clashX = CX;
+  let clashY = CY;
+  let clashAxisAngle = 0;
+
+  let player = null;
+  let enemy = null;
+  let currentOppCpu = null;
+  let particles = [];
+  let shockwaves = [];
+  let callouts = [];
+  let hitstopTimer = 0;
+  let contactCooldown = 0;
+  let shakeMag = 0;
+  let battleTime = 0;
+  let warnPulseTimer = 0;
+
+  let selectedPasteStyle = 'pea';
+  let pastePos = 0;
+  let pasteDir = 1;
+  let pasteLocked = false;
+  let pasteOutcome = {
+    label: '標準', coolMult: 1.0, heatMult: 1.0, dragMult: 1.0,
+    atkMult: 1.0, speedMult: 1.0, rewardMult: 1.0, isDry: false, visual: 'ok'
+  };
+  let launchPos = 0;
+  let launchDir = 1;
+
+  const keys = {};
+  let dragTarget = null;
+  let resetConfirmArmed = false;
+  let lastTs = 0;
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const garageOverlay = document.getElementById('garageOverlay');
+  const pasteOverlay = document.getElementById('pasteOverlay');
+  const launchOverlay = document.getElementById('launchOverlay');
+  const resultOverlay = document.getElementById('resultOverlay');
+  const arenaBanner = document.getElementById('arenaBanner');
+  const ultBtn = document.getElementById('ultBtn');
+  const ultBtnFill = document.getElementById('ultBtnFill');
+  const ultBtnContent = document.getElementById('ultBtnContent');
+  const pasteChipCtx = document.getElementById('pasteChipCanvas').getContext('2d');
+
+  // =========================================================================
+  // 6. GARAGE / SHOP & BIOS OC UI
+  // =========================================================================
+  function updateMoneyDisplays() {
+    const str = devMode ? 'DEV FREE' : `¥${saveData.money.toLocaleString()}`;
+    document.getElementById('topMoney').textContent = str;
+    document.getElementById('garageMoney').textContent = devMode ? '予算: DEV MODE (全解放)' : `予算: ${str}`;
+  }
+
+  function renderGarage() {
+    updateDevModeBanners();
+    updateMoneyDisplays();
+    const eq = getActiveEquip();
+
+    // 1. CPU Shop (3 Tiers x 2 Styles)
+    const cpuGrid = document.getElementById('cpuShopGrid');
+    cpuGrid.innerHTML = '';
+    [1, 2, 3].forEach(tierNum => {
+      const list = CPUS.filter(c => c.tier === tierNum);
+      const group = document.createElement('div');
+      group.className = 'tier-group';
+      group.innerHTML = `<div class="tier-title">${list[0].tierLabel}</div>`;
+      const cards = document.createElement('div');
+      cards.className = 'tier-cards';
+
+      list.forEach(c => {
+        const owned = devMode || saveData.unlockedCpus.includes(c.id);
+        const equipped = eq.cpu === c.id;
+        const affordable = !owned && saveData.money >= c.price;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `item-card ${equipped ? 'selected' : ''} ${!owned ? 'locked' : ''} ${affordable ? 'affordable' : ''}`;
+        card.innerHTML = `
+          <div class="item-name"><span class="color-dot" style="background:${c.pcbRim}"></span>${c.name}</div>
+          <div class="item-tag">${c.style}</div>
+          <div class="item-desc">${c.desc}</div>
+          <div class="price-badge ${devMode ? 'dev-free' : (owned ? 'owned' : (affordable ? '' : 'cant-afford'))}">
+            ${devMode ? (equipped ? '✔ 装備中 (DEV)' : 'DEV 解放済') : (owned ? (equipped ? '✔ 装備中' : '所持済') : `¥${c.price.toLocaleString()} 購入`)}
+          </div>
+        `;
+        card.onclick = () => {
+          sfx.init();
+          if (devMode) {
+            devEquipped.cpu = c.id;
+            renderGarage();
+          } else if (owned) {
+            saveData.equipped.cpu = c.id;
+            persistSave();
+            renderGarage();
+          } else if (affordable) {
+            saveData.money -= c.price;
+            saveData.unlockedCpus.push(c.id);
+            saveData.equipped.cpu = c.id;
+            sfx.playPaste(true);
+            persistSave();
+            renderGarage();
+          }
+        };
+        cards.appendChild(card);
+      });
+      group.appendChild(cards);
+      cpuGrid.appendChild(group);
+    });
+
+    // 2. Coolers
+    const coolerGrid = document.getElementById('coolerShopGrid');
+    coolerGrid.innerHTML = '';
+    COOLERS.forEach(p => {
+      const owned = devMode || saveData.unlockedCoolers.includes(p.id);
+      const equipped = eq.cooler === p.id;
+      const affordable = !owned && saveData.money >= p.price;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `item-card ${equipped ? 'selected' : ''} ${!owned ? 'locked' : ''} ${affordable ? 'affordable' : ''}`;
+      card.innerHTML = `
+        <div class="item-name">${p.name}</div>
+        <div class="item-desc">${p.desc}</div>
+        <div class="price-badge ${devMode ? 'dev-free' : (owned ? 'owned' : (affordable ? '' : 'cant-afford'))}">
+          ${devMode ? (equipped ? '✔ 装備中 (DEV)' : 'DEV 解放済') : (owned ? (equipped ? '✔ 装備中' : '所持済') : `¥${p.price.toLocaleString()}`)}
+        </div>
+      `;
+      card.onclick = () => {
+        sfx.init();
+        if (devMode) {
+          devEquipped.cooler = p.id;
+          renderGarage();
+        } else if (owned) {
+          saveData.equipped.cooler = p.id;
+          persistSave();
+          renderGarage();
+        } else if (affordable) {
+          saveData.money -= p.price;
+          saveData.unlockedCoolers.push(p.id);
+          saveData.equipped.cooler = p.id;
+          sfx.playPaste(true);
+          persistSave();
+          renderGarage();
+        }
+      };
+      coolerGrid.appendChild(card);
+    });
+
+    // 3. PSUs
+    const psuGrid = document.getElementById('psuShopGrid');
+    psuGrid.innerHTML = '';
+    PSUS.forEach(p => {
+      const owned = devMode || saveData.unlockedPsus.includes(p.id);
+      const equipped = eq.psu === p.id;
+      const affordable = !owned && saveData.money >= p.price;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `item-card ${equipped ? 'selected' : ''} ${!owned ? 'locked' : ''} ${affordable ? 'affordable' : ''}`;
+      card.innerHTML = `
+        <div class="item-name">${p.name}</div>
+        <div class="item-desc">${p.desc}</div>
+        <div class="price-badge ${devMode ? 'dev-free' : (owned ? 'owned' : (affordable ? '' : 'cant-afford'))}">
+          ${devMode ? (equipped ? '✔ 装備中 (DEV)' : 'DEV 解放済') : (owned ? (equipped ? '✔ 装備中' : '所持済') : `¥${p.price.toLocaleString()}`)}
+        </div>
+      `;
+      card.onclick = () => {
+        sfx.init();
+        if (devMode) {
+          devEquipped.psu = p.id;
+          renderGarage();
+        } else if (owned) {
+          saveData.equipped.psu = p.id;
+          persistSave();
+          renderGarage();
+        } else if (affordable) {
+          saveData.money -= p.price;
+          saveData.unlockedPsus.push(p.id);
+          saveData.equipped.psu = p.id;
+          sfx.playPaste(true);
+          persistSave();
+          renderGarage();
+        }
+      };
+      psuGrid.appendChild(card);
+    });
+
+    // 4. BIOS OC Settings
+    const biosGrid = document.getElementById('biosOcGrid');
+    biosGrid.innerHTML = '';
+    BIOS_OC_MODES.forEach(m => {
+      const selected = eq.biosOc === m.id;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `bios-card ${selected ? 'selected' : ''}`;
+      card.innerHTML = `
+        <div class="item-name">${m.name}</div>
+        <div class="item-desc">${m.desc}</div>
+        <div class="bios-risk">${m.riskText}</div>
+      `;
+      card.onclick = () => {
+        sfx.init();
+        if (devMode) {
+          devEquipped.biosOc = m.id;
+        } else {
+          saveData.equipped.biosOc = m.id;
+          persistSave();
+        }
+        renderGarage();
+      };
+      biosGrid.appendChild(card);
+    });
+
+    // 5. Opponent CPU Grid (3 Tiers x 2 Styles, +1 Tier lock in normal mode)
+    const oppGrid = document.getElementById('oppGrid');
+    oppGrid.innerHTML = '';
+    const myCpuObj = CPUS.find(c => c.id === eq.cpu) || CPUS[0];
+    const maxAllowedTier = myCpuObj.tier + 1;
+
+    // Auto-fallback if currently selected opponent is locked in normal mode
+    const curOppObj = CPUS.find(c => c.id === eq.opponentCpu) || CPUS[1];
+    if (!devMode && curOppObj.tier > maxAllowedTier) {
+      const fallback = CPUS.find(c => c.tier <= maxAllowedTier && c.id !== myCpuObj.id) || CPUS[0];
+      saveData.equipped.opponentCpu = fallback.id;
+    }
+
+    [1, 2, 3].forEach(tierNum => {
+      const pairWrap = document.createElement('div');
+      pairWrap.className = 'opp-pair';
+      const list = CPUS.filter(c => c.tier === tierNum);
+
+      list.forEach(c => {
+        const isLocked = !devMode && c.tier > maxAllowedTier;
+        const selected = !isLocked && eq.opponentCpu === c.id;
+        const wins = saveData.winsByCpu[c.id] || 0;
+        const typePill = c.combatType === 'single'
+          ? '<span class="type-pill-strike">⚡ 一撃</span>'
+          : '<span class="type-pill-rush">🌀 連撃</span>';
+        const winPill = `<span class="win-pill ${wins === 0 ? 'zero' : ''}">${wins > 0 ? `🏆 ${wins}勝` : '未撃破'}</span>`;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.disabled = isLocked;
+        card.className = `opp-card ${selected ? 'selected' : ''} ${isLocked ? 'locked' : ''}`;
+        card.innerHTML = `
+          <div class="opp-top-row">
+            <div class="opp-badges"><span class="tier-pill">Tier ${c.tier}</span>${typePill}</div>
+            ${winPill}
+          </div>
+          <div class="item-name"><span class="color-dot" style="background:${c.pcbRim}"></span>${c.name}</div>
+          <div class="item-desc">${c.cores}C${c.threads}T / ${c.clock.toFixed(1)}GHz ｜ ${c.aiEquipText}</div>
+          <div class="price-badge ${isLocked ? 'cant-afford' : ''}">
+            ${isLocked
+              ? `🔒 Tier ${c.tier - 1} 以上のCPU装備で解放`
+              : `勝利 ¥${c.winReward.toLocaleString()} ／ 参加賞 ¥${c.loseReward.toLocaleString()}`}
+          </div>
+        `;
+        card.onclick = () => {
+          if (isLocked) return;
+          sfx.init();
+          if (devMode) {
+            devEquipped.opponentCpu = c.id;
+          } else {
+            saveData.equipped.opponentCpu = c.id;
+            persistSave();
+          }
+          renderGarage();
+        };
+        pairWrap.appendChild(card);
+      });
+
+      oppGrid.appendChild(pairWrap);
+    });
+  }
+
+  // =========================================================================
+  // 7. PHASE 1: THERMAL PASTE TIMING MINI-GAME
+  // =========================================================================
+  function drawPastePreview(visual) {
+    const c = pasteChipCtx;
+    c.clearRect(0, 0, 110, 110);
+    c.fillStyle = '#14532d';
+    c.fillRect(12, 12, 86, 86);
+    c.strokeStyle = '#eab308';
+    c.lineWidth = 2;
+    c.strokeRect(12, 12, 86, 86);
+    c.fillStyle = '#cbd5e1';
+    c.fillRect(24, 24, 62, 62);
+    c.strokeStyle = '#475569';
+    c.strokeRect(24, 24, 62, 62);
+
+    c.fillStyle = '#94a3b8';
+    if (visual === 'perfect') {
+      c.fillStyle = 'rgba(148, 163, 184, 0.88)';
+      c.fillRect(27, 27, 56, 56);
+    } else if (visual === 'ok') {
+      c.beginPath(); c.arc(55, 55, 22, 0, Math.PI * 2); c.fill();
+    } else if (visual === 'dry') {
+      c.beginPath(); c.arc(46, 48, 6, 0, Math.PI * 2); c.arc(64, 60, 4, 0, Math.PI * 2); c.fill();
+    } else if (visual === 'overflow') {
+      c.fillStyle = 'rgba(148, 163, 184, 0.95)';
+      c.beginPath(); c.arc(55, 55, 38, 0, Math.PI * 2); c.fill();
+    }
+  }
+
+  function renderPasteStyles() {
+    const wrap = document.getElementById('pasteStyles');
+    wrap.innerHTML = '';
+    PASTE_STYLES.forEach(s => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `style-btn ${selectedPasteStyle === s.id ? 'selected' : ''}`;
+      b.innerHTML = `<strong>${s.name}</strong><small>${s.desc}</small>`;
+      b.onclick = () => {
+        if (pasteLocked) return;
+        sfx.init();
+        selectedPasteStyle = s.id;
+        renderPasteStyles();
+        updatePasteZones();
+      };
+      wrap.appendChild(b);
+    });
+  }
+
+  function updatePasteZones() {
+    const st = PASTE_STYLES.find(s => s.id === selectedPasteStyle) || PASTE_STYLES[0];
+    document.getElementById('pasteOkZone').style.left = `${50 - st.okW / 2}%`;
+    document.getElementById('pasteOkZone').style.width = `${st.okW}%`;
+    document.getElementById('pastePerfectZone').style.left = `${50 - st.perfectW / 2}%`;
+    document.getElementById('pastePerfectZone').style.width = `${st.perfectW}%`;
+  }
+
+  function enterPastePhase() {
+    sfx.init();
+    garageOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    launchOverlay.classList.add('hidden');
+    pasteOverlay.classList.remove('hidden');
+    arenaBanner.classList.remove('show');
+    phase = 'paste';
+    pasteLocked = false;
+    pastePos = 10;
+    pasteDir = 1;
+    document.getElementById('pasteResultText').textContent = '';
+    renderPasteStyles();
+    updatePasteZones();
+    drawPastePreview('none');
+  }
+
+  function confirmPaste() {
+    if (phase !== 'paste' || pasteLocked) return;
+    sfx.init();
+    pasteLocked = true;
+    const st = PASTE_STYLES.find(s => s.id === selectedPasteStyle) || PASTE_STYLES[0];
+
+    if (st.id === 'dry') {
+      pasteOutcome = {
+        label: '乾式直付け(爆熱特化)', coolMult: 0.55, heatMult: 1.55, dragMult: 1.0,
+        atkMult: 1.25, speedMult: 1.12, rewardMult: 1.30, isDry: true, visual: 'dry'
+      };
+      sfx.playPaste(false);
+    } else {
+      const dist = Math.abs(pastePos - 50);
+      if (dist <= st.perfectW / 2) {
+        pasteOutcome = {
+          label: '完璧な薄膜', coolMult: st.perfectCool, heatMult: 0.88, dragMult: 1.0,
+          atkMult: 1.0, speedMult: 1.0, rewardMult: 1.0, isDry: false, visual: 'perfect'
+        };
+        sfx.playPaste(true);
+      } else if (dist <= st.okW / 2) {
+        pasteOutcome = {
+          label: 'ややムラあり', coolMult: 0.95, heatMult: 1.0, dragMult: 1.0,
+          atkMult: 1.0, speedMult: 1.0, rewardMult: 1.0, isDry: false, visual: 'ok'
+        };
+        sfx.playPaste(true);
+      } else if (pastePos < 50) {
+        pasteOutcome = {
+          label: 'カスカス', coolMult: 0.70, heatMult: 1.24, dragMult: 1.0,
+          atkMult: 1.0, speedMult: 1.0, rewardMult: 1.0, isDry: false, visual: 'dry'
+        };
+        sfx.playPaste(false);
+      } else {
+        pasteOutcome = {
+          label: 'はみ出し', coolMult: 0.92, heatMult: 1.02, dragMult: 0.88,
+          atkMult: 1.0, speedMult: 1.0, rewardMult: 1.0, isDry: false, visual: 'overflow'
+        };
+        sfx.playPaste(false);
+      }
+    }
+
+    drawPastePreview(pasteOutcome.visual);
+    document.getElementById('pasteResultText').textContent = st.id === 'dry'
+      ? '🔥 乾式直付け！攻撃+25%・初速+12%・勝利賞金+30%'
+      : `結果: ${pasteOutcome.label}！`;
+
+    setTimeout(() => {
+      if (phase === 'paste') enterLaunchPhase();
+    }, 620);
+  }
+
+  // =========================================================================
+  // 8. PHASE 2: LAUNCH TIMING & BIOS OC / BOMB PSU CHECK
+  // =========================================================================
+  function enterLaunchPhase() {
+    pasteOverlay.classList.add('hidden');
+    launchOverlay.classList.remove('hidden');
+    const eq = getActiveEquip();
+    const psu = PSUS.find(p => p.id === eq.psu) || PSUS[0];
+    const bios = BIOS_OC_MODES.find(b => b.id === eq.biosOc) || BIOS_OC_MODES[0];
+    document.getElementById('launchPsuLabel').textContent = `電源: ${psu.name} ／ BIOS: ${bios.name}`;
+    phase = 'launch';
+    launchPos = 0;
+    launchDir = 1;
+  }
+
+  function createSpinner(cpu, isPlayer, coolerObj, pasteObj, biosOc) {
+    const x = isPlayer ? CX - 105 : CX + 105;
+    const y = CY;
+    const dx = CX - x;
+    const dy = CY - y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const nx = dx / dist;
+    const ny = dy / dist;
+    const tx = -ny;
+    const ty = nx;
+
+    const perf = biosOc.perfMult;
+    const maxRpm = Math.round(cpu.maxRpm * perf);
+
+    return {
+      isPlayer,
+      cpu,
+      cooler: coolerObj,
+      biosOc,
+      effClock: cpu.clock * perf,
+      perfMult: perf,
+      x, y,
+      vx: tx * 115 + nx * 24,
+      vy: ty * 115 + ny * 24,
+      angle: Math.random() * Math.PI * 2,
+      rpm: maxRpm,
+      maxRpm,
+      mass: cpu.mass,
+      radius: cpu.radius,
+      temp: 34,
+      maxTempSeen: 34,
+      overheatTimer: OVERHEAT_GRACE_SEC,
+      coolRating: coolerObj.cooling * pasteObj.coolMult,
+      heatMult: pasteObj.heatMult * biosOc.heatMult,
+      dragMult: pasteObj.dragMult,
+      atkMult: pasteObj.atkMult,
+      knockbackTimer: 0,
+      launchGlideTimer: 0,
+      ultCd: INITIAL_CT_SEC,
+      ultMaxCd: INITIAL_CT_SEC,
+      ultBoostTimer: 0,
+      hotZone: false,
+      throttling: false,
+      bentPins: false,
+      pinBentTimer: 0,
+      inSocket: false,
+      ringOut: false,
+      trail: [],
+      pinWobblePhase: Math.random() * Math.PI * 2,
+      prevSocket: false,
+      prevHot: false,
+      prevTh: false
+    };
+  }
+
+  function confirmLaunch() {
+    if (phase !== 'launch') return;
+    sfx.init();
+    launchOverlay.classList.add('hidden');
+
+    const eq = getActiveEquip();
+    const pCpu = CPUS.find(c => c.id === eq.cpu) || CPUS[0];
+    const pCooler = COOLERS.find(c => c.id === eq.cooler) || COOLERS[0];
+    const pPsu = PSUS.find(p => p.id === eq.psu) || PSUS[0];
+    const pBios = BIOS_OC_MODES.find(b => b.id === eq.biosOc) || BIOS_OC_MODES[0];
+
+    currentOppCpu = CPUS.find(c => c.id === eq.opponentCpu) || CPUS[1];
+    const eBios = BIOS_OC_MODES.find(b => b.id === currentOppCpu.aiOc) || BIOS_OC_MODES[0];
+    const eCooler = { cooling: currentOppCpu.aiCool, clashHeatMult: Math.max(0.5, 1.2 - currentOppCpu.aiCool * 0.3) };
+    const ePaste = { coolMult: 1.0, heatMult: 1.0, dragMult: 1.0, atkMult: 1.0 };
+
+    const pPasteWithPsu = { ...pasteOutcome, atkMult: pasteOutcome.atkMult * (pPsu.atkBoost || 1.0) };
+    player = createSpinner(pCpu, true, pCooler, pPasteWithPsu, pBios);
+    enemy = createSpinner(currentOppCpu, false, eCooler, ePaste, eBios);
+
+    const isSweet = launchPos >= 78 && launchPos <= 91;
+    const powerFactor = (isSweet ? 1.15 : (0.82 + (launchPos / 100) * 0.25)) * pasteOutcome.speedMult;
+    player.rpm = Math.round(player.maxRpm * Math.min(1.25, pPsu.launchMult * powerFactor));
+    player.maxRpm = Math.max(player.maxRpm, player.rpm);
+    player.vx *= powerFactor * pPsu.launchMult;
+    player.vy *= powerFactor * pPsu.launchMult;
+
+    aiNextUltReadyAt = 4.0 + Math.random() * 2.0;
+
+    document.getElementById('pName').textContent = pCpu.name;
+    document.getElementById('pMeta').textContent = `T${pCpu.tier} / ${pCpu.cores}C / ${player.effClock.toFixed(1)}GHz`;
+    document.getElementById('pStyleTag').textContent = `${pCpu.style}・${pasteOutcome.label}`;
+    document.getElementById('eName').textContent = currentOppCpu.name;
+    document.getElementById('eMeta').textContent = `T${currentOppCpu.tier} / ${currentOppCpu.cores}C / ${enemy.effClock.toFixed(1)}GHz`;
+    document.getElementById('eStyleTag').textContent = `${currentOppCpu.style} (${currentOppCpu.aiEquipText})`;
+
+    particles = [];
+    shockwaves = [];
+    callouts = [];
+    battleTime = 0;
+    hitstopTimer = 0;
+    contactCooldown = 0;
+    ultState = 'normal';
+    ultTimer = 0;
+    arenaBanner.classList.remove('show');
+
+    sfx.playLaunch(isSweet);
+    phase = 'battle';
+    updateUltButtonUI();
+
+    if (pPsu.explodeChance > 0 && Math.random() < pPsu.explodeChance) {
+      spawnSparks(player.x, player.y, 44, '#f97316', 340);
+      spawnShockwave(player.x, player.y, '#ef4444', 120);
+      addCallout('💥 爆弾電源 発火!!', player.x, player.y - 24, '#ef4444', 22);
+      setTimeout(() => finishBattle('enemy', 'bsod', 'CHEAP_PSU_EXPLOSION (格安1500W自爆)'), 460);
+      return;
+    }
+
+    if (pBios.bootFail > 0 && Math.random() < pBios.bootFail) {
+      spawnSparks(player.x, player.y, 42, '#ef4444', 340);
+      spawnShockwave(player.x, player.y, '#ef4444', 110);
+      addCallout('⚡ BIOS OC 起動失敗!!', player.x, player.y - 24, '#ef4444', 22);
+      setTimeout(() => finishBattle('enemy', 'bsod', `BIOS_OC_BOOT_FAILURE (${pBios.name})`), 480);
+      return;
+    }
+
+    if (isSweet) addCallout('MAX LAUNCH!!', player.x, player.y - 30, '#facc15', 20);
+  }
+
+  // =========================================================================
+  // 9. VISUAL EFFECTS & 7.0s CT SPECIAL / PLAN-A UNBLOCKABLE / QTE SYSTEM
+  // =========================================================================
+  function spawnSparks(x, y, count, color = '#facc15', speed = 220) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (0.3 + Math.random() * 0.9) * speed;
+      particles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: 0.25 + Math.random() * 0.35, maxLife: 0.6,
+        size: 1.8 + Math.random() * 3, color
+      });
+    }
+  }
+
+  function addCallout(text, x, y, color = '#fff', size = 15) {
+    callouts.push({ text, x, y, vy: -38, life: 1.35, color, size });
+  }
+
+  function spawnShockwave(x, y, color = '#facc15', maxR = 95) {
+    shockwaves.push({ x, y, r: 16, maxR, color, life: 1.0 });
+  }
+
+  function startSpecialCooldown(s) {
+    s.ultCd = SPECIAL_CT_SEC;
+    s.ultMaxCd = SPECIAL_CT_SEC;
+  }
+
+  function updateUltButtonUI() {
+    if (phase !== 'battle' || !player) {
+      ultBtn.disabled = true;
+      ultBtn.className = 'ult-btn';
+      ultBtnFill.style.width = '0%';
+      return;
+    }
+
+    if (ultState === 'qte') {
+      ultBtn.disabled = false;
+      ultBtn.className = 'ult-btn qte-mode';
+      ultBtnFill.style.width = '100%';
+      ultBtnContent.innerHTML = '<span>⚡ SPACE 連打!! 押し勝て!!</span><small>連打＋残RPM＆クロック・Tier補正で勝負！</small>';
+    } else if (ultState === 'slowmo' && ultInitiator === 'enemy' && player.ultCd <= 0) {
+      ultBtn.disabled = false;
+      ultBtn.className = 'ult-btn counter-mode';
+      ultBtnFill.style.width = '100%';
+      ultBtnContent.innerHTML = '<span>🔥 [SPACE]で迎え撃て!! (カウンター)</span><small>今押せば鍔迫り合い(QTE)に突入！</small>';
+    } else if (ultState === 'unblockable' && ultInitiator === 'enemy') {
+      ultBtn.disabled = true;
+      ultBtn.className = 'ult-btn locked-mode';
+      ultBtnFill.style.width = '0%';
+      ultBtnContent.innerHTML = `<span>🔒 CT中 迎撃不可 (${player.ultCd.toFixed(1)}s)</span><small>敵の必殺技が直撃する！</small>`;
+    } else if (ultState === 'normal') {
+      if (player.ultCd <= 0) {
+        ultBtn.disabled = false;
+        ultBtn.className = 'ult-btn';
+        ultBtnFill.style.width = '100%';
+        const enemyInCt = enemy && enemy.ultCd > 0;
+        ultBtnContent.innerHTML = enemyInCt
+          ? '<span>⚡ SPACE: SPECIAL READY! (敵CT中＝直撃確定!)</span><small>今撃てば相手は迎撃不可！</small>'
+          : '<span>⚡ SPACE: SPECIAL READY!</span><small>発動後 7.0s クールタイム（CT中は迎撃不可）</small>';
+      } else {
+        ultBtn.disabled = true;
+        ultBtn.className = 'ult-btn';
+        const pct = Math.max(0, Math.min(100, (1 - player.ultCd / player.ultMaxCd) * 100));
+        ultBtnFill.style.width = `${pct}%`;
+        ultBtnContent.innerHTML = `<span>⏳ CT ${player.ultCd.toFixed(1)}s</span><small>CT中は敵の必殺技を迎撃不可！</small>`;
+      }
+    } else {
+      ultBtn.disabled = true;
+      ultBtn.className = 'ult-btn';
+      ultBtnFill.style.width = '0%';
+      ultBtnContent.innerHTML = '<span>発動中...</span><small>必殺技シーケンス進行中</small>';
+    }
+  }
+
+  function triggerPlayerSpaceAction() {
+    if (phase !== 'battle' || !player || !enemy) return;
+    sfx.init();
+
+    // 1. QTE Mash
+    if (ultState === 'qte') {
+      qtePlayerMashes++;
+      const rpmRatio = player.rpm / player.maxRpm;
+      const specPower = 0.85 + rpmRatio * 0.55 + (player.effClock / 5.5) * 0.45 + (player.cpu.tier - 1) * 0.18;
+      qteBalance = Math.min(100, qteBalance + 3.1 * specPower);
+      sfx.playMash();
+      spawnSparks(clashX, clashY, 4, '#00f5d4', 220);
+      shakeMag = Math.max(shakeMag, 4);
+      return;
+    }
+
+    // 2. Plan-A: Counter-activate only when Player is READY (ultCd <= 0)
+    if (ultState === 'slowmo' && ultInitiator === 'enemy') {
+      if (player.ultCd <= 0) {
+        player.temp = Math.min(96.0, player.temp + 6);
+        startHomingClash();
+      } else {
+        sfx.playBuzzer();
+      }
+      return;
+    }
+
+    // 3. Player initiates Special when READY
+    if (ultState === 'normal' && player.ultCd <= 0) {
+      player.temp = Math.min(96.0, player.temp + 6);
+      ultInitiator = 'player';
+      spawnShockwave(player.x, player.y, '#00f5d4', 115);
+
+      // Plan-A: If enemy is in CT, enemy CANNOT counter -> immediate Direct Hit!
+      if (enemy.ultCd > 0) {
+        sfx.playSiren();
+        arenaBanner.innerHTML = `
+          <div class="cutin-box direct-p">
+            <div class="cutin-title">💥 DIRECT HIT! (敵CT中・迎撃不可)</div>
+            <div class="cutin-sub">${player.cpu.name} の必殺技が隙を突いて直撃！</div>
+          </div>
+        `;
+        arenaBanner.classList.add('show');
+        ultState = 'unblockable';
+        ultDuration = 0.35;
+        ultTimer = 0.35;
+        updateUltButtonUI();
+        return;
+      }
+
+      // Enemy is READY -> 0.95s slowmo where AI decides whether to counter (65-85%)
+      ultState = 'slowmo';
+      ultDuration = 0.95;
+      ultTimer = 0.95;
+      const counterRate = currentOppCpu ? currentOppCpu.aiCounter : 0.72;
+      aiCounterPlanned = Math.random() < counterRate;
+      aiCounterDelay = 0.28 + Math.random() * 0.36;
+      sfx.playSiren();
+      arenaBanner.innerHTML = `
+        <div class="cutin-box">
+          <div class="cutin-title">⚡ PLAYER SPECIAL!!</div>
+          <div class="cutin-sub">${player.cpu.name} 必殺技発動！（敵READY・迎撃警戒）</div>
+          <div class="cutin-timer-track"><div class="cutin-timer-fill" id="cutinTimerFill"></div></div>
+        </div>
+      `;
+      arenaBanner.classList.add('show');
+      updateUltButtonUI();
+    } else if (ultState === 'normal' && player.ultCd > 0) {
+      sfx.playBuzzer();
+    }
+  }
+
+  function triggerEnemyUltimate() {
+    if (ultState !== 'normal' || enemy.ultCd > 0) return;
+    enemy.temp = Math.min(96.0, enemy.temp + 6);
+    ultInitiator = 'enemy';
+    spawnShockwave(enemy.x, enemy.y, '#ff3b6b', 115);
+
+    // Plan-A: If player is in CT -> Unblockable warning (0.45s) then guaranteed Direct Hit!
+    if (player.ultCd > 0) {
+      ultState = 'unblockable';
+      ultDuration = 0.45;
+      ultTimer = 0.45;
+      sfx.playBuzzer();
+      arenaBanner.innerHTML = `
+        <div class="cutin-box locked-warn">
+          <div class="cutin-title">⚠ CT中！迎撃不可！</div>
+          <div class="cutin-sub">敵の必殺技が回避不能で直撃する！！</div>
+          <div class="cutin-timer-track"><div class="cutin-timer-fill" id="cutinTimerFill"></div></div>
+        </div>
+      `;
+      arenaBanner.classList.add('show');
+      updateUltButtonUI();
+      return;
+    }
+
+    // Player is READY -> 0.95s slowmo to counter with SPACE
+    ultState = 'slowmo';
+    ultDuration = 0.95;
+    ultTimer = 0.95;
+    sfx.playSiren();
+    arenaBanner.innerHTML = `
+      <div class="cutin-box">
+        <div class="cutin-title">⚠ ENEMY SPECIAL!</div>
+        <div class="cutin-sub">SPACEで迎え撃て！(0.95秒猶予)</div>
+        <div class="cutin-timer-track"><div class="cutin-timer-fill" id="cutinTimerFill"></div></div>
+      </div>
+    `;
+    arenaBanner.classList.add('show');
+    updateUltButtonUI();
+  }
+
+  function startHomingClash() {
+    ultState = 'homing';
+    ultTimer = 0.40;
+
+    // Preserve exact relative angle between player & enemy (never reset to horizontal)
+    const relDx = enemy.x - player.x;
+    const relDy = enemy.y - player.y;
+    clashAxisAngle = (Math.hypot(relDx, relDy) > 0.001) ? Math.atan2(relDy, relDx) : 0;
+
+    // Midpoint clamped within radius 195px
+    const midX = (player.x + enemy.x) * 0.5;
+    const midY = (player.y + enemy.y) * 0.5;
+    const dx = midX - CX;
+    const dy = midY - CY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 195 && dist > 0.001) {
+      clashX = CX + (dx / dist) * 195;
+      clashY = CY + (dy / dist) * 195;
+    } else {
+      clashX = midX;
+      clashY = midY;
+    }
+
+    player.temp = Math.min(96.0, player.temp);
+    enemy.temp = Math.min(96.0, enemy.temp);
+
+    sfx.playSiren();
+    spawnShockwave(clashX, clashY, '#facc15', 140);
+    arenaBanner.innerHTML = `
+      <div class="cutin-box">
+        <div class="cutin-title">💥 必殺技 激突!!</div>
+        <div class="cutin-sub">その場で激突！SPACE連打の準備をしろ！</div>
+      </div>
+    `;
+    arenaBanner.classList.add('show');
+    updateUltButtonUI();
+  }
+
+  function startQteClash() {
+    ultState = 'qte';
+    ultTimer = 2.0;
+    qtePlayerMashes = 0;
+    const pScore = (player.rpm / player.maxRpm) * 1.2 + player.effClock * 0.25 + player.cpu.tier * 0.55;
+    const eScore = (enemy.rpm / enemy.maxRpm) * 1.2 + enemy.effClock * 0.25 + enemy.cpu.tier * 0.55;
+    qteBalance = Math.max(32, Math.min(68, 50 + (pScore - eScore) * 7.5));
+    sfx.playHeavyBlow();
+    shakeMag = 12;
+    spawnShockwave(clashX, clashY, '#fde047', 165);
+    spawnSparks(clashX, clashY, 34, '#facc15', 300);
+    updateUltButtonUI();
+  }
+
+  function resolveQteClash() {
+    const playerWon = qteBalance >= 50;
+    const winner = playerWon ? player : enemy;
+    const loser = playerWon ? enemy : player;
+
+    // Both participants enter 7.0s CT after clash resolves
+    startSpecialCooldown(player);
+    startSpecialCooldown(enemy);
+    aiNextUltReadyAt = battleTime + SPECIAL_CT_SEC + 0.8 + Math.random() * 2.2;
+
+    ultState = 'normal';
+    arenaBanner.classList.remove('show');
+    hitstopTimer = 0.08;
+    shakeMag = 15;
+
+    // Winner exhaust cooling bonus reduced by 30%: -12°C -> -8°C
+    winner.temp = Math.max(32, winner.temp - 8);
+    winner.overheatTimer = OVERHEAT_GRACE_SEC;
+    addCallout('排熱! (-8°C)', winner.x, winner.y + 26, '#34d399', 13.5);
+
+    const blowAng = playerWon ? clashAxisAngle : (clashAxisAngle + Math.PI);
+    const nx = Math.cos(blowAng);
+    const ny = Math.sin(blowAng);
+
+    if (winner.cpu.combatType === 'single') {
+      // STRIKE (30% reduced vs 1-use): 460/385 speed, 0.40s glide, 15% RPM dmg
+      const rpmRatio = loser.rpm / loser.maxRpm;
+      const launchSpeed = rpmRatio < 0.65 ? 465 : 385;
+      loser.vx = nx * launchSpeed;
+      loser.vy = ny * launchSpeed;
+      loser.knockbackTimer = 0.95;
+      loser.launchGlideTimer = 0.40;
+      winner.vx = -nx * 50;
+      winner.vy = -ny * 50;
+      loser.rpm = Math.max(0, loser.rpm - Math.round(loser.maxRpm * 0.15));
+      if (!loser.bentPins) {
+        loser.bentPins = true;
+        loser.pinBentTimer = 4.5;
+        addCallout('PIN BENT! (軸ブレ＆被ダメ+20%)', loser.x, loser.y + 22, '#c084fc', 14);
+      } else {
+        loser.pinBentTimer = 4.5;
+      }
+      spawnShockwave(clashX, clashY, '#facc15', 195);
+      spawnSparks(clashX, clashY, 42, '#fde047', 340);
+      sfx.playHeavyBlow();
+      addCallout(playerWon ? '一撃必殺 WIN!!' : '敵 一撃必殺!!', clashX, clashY - 34, '#facc15', 22);
+    } else {
+      // RUSH (30% reduced vs 1-use): 28-35% RPM drain, +17°C heat
+      const drainRatio = 0.28 + Math.random() * 0.07;
+      const drain = Math.round(loser.maxRpm * drainRatio);
+      loser.rpm = Math.max(0, loser.rpm - drain);
+      loser.temp = Math.min(100, loser.temp + 17);
+      if (loser.temp > loser.maxTempSeen) loser.maxTempSeen = loser.temp;
+      if (loser.temp >= 100) loser.overheatTimer = OVERHEAT_GRACE_SEC;
+      loser.vx = nx * 125;
+      loser.vy = ny * 125;
+      winner.vx = -nx * 50;
+      winner.vy = -ny * 50;
+      spawnShockwave(clashX, clashY, '#38bdf8', 165);
+      spawnSparks(clashX, clashY, 44, '#38bdf8', 300);
+      sfx.playGrind();
+      sfx.playHeavyBlow();
+      addCallout(playerWon ? `超連撃 WIN!! -${Math.round(drainRatio * 100)}% & +17°C` : '敵 超連撃!! +17°C', clashX, clashY - 34, '#38bdf8', 19);
+    }
+    updateUltButtonUI();
+  }
+
+  function executeSoloUltimate(user, target) {
+    startSpecialCooldown(user);
+    if (!user.isPlayer) {
+      aiNextUltReadyAt = battleTime + SPECIAL_CT_SEC + 1.0 + Math.random() * 2.2;
+    }
+
+    ultState = 'normal';
+    arenaBanner.classList.remove('show');
+    user.ultBoostTimer = 1.2;
+
+    const dx = target.x - user.x;
+    const dy = target.y - user.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const nx = dx / d;
+    const ny = dy / d;
+    user.x = target.x - nx * (user.radius + target.radius + 4);
+    user.y = target.y - ny * (user.radius + target.radius + 4);
+    hitstopTimer = 0.06;
+    shakeMag = 13;
+
+    if (user.cpu.combatType === 'single') {
+      // STRIKE Direct Hit (×0.7 scaled): 390 speed, 0.40s glide, 13% RPM dmg
+      target.vx = nx * 390;
+      target.vy = ny * 390;
+      target.knockbackTimer = 0.85;
+      target.launchGlideTimer = 0.40;
+      user.vx = -nx * 50;
+      user.vy = -ny * 50;
+      target.rpm = Math.max(0, target.rpm - Math.round(target.maxRpm * 0.13));
+      sfx.playHeavyBlow();
+      spawnShockwave(target.x, target.y, '#facc15', 155);
+      spawnSparks(target.x, target.y, 32, '#fde047', 290);
+      addCallout('必殺・一撃直撃!!', target.x, target.y - 28, '#facc15', 20);
+    } else {
+      // RUSH Direct Hit (×0.7 scaled): 28% RPM drain, +17°C heat
+      const drain = Math.round(target.maxRpm * 0.28);
+      target.rpm = Math.max(0, target.rpm - drain);
+      target.temp = Math.min(100, target.temp + 17);
+      if (target.temp > target.maxTempSeen) target.maxTempSeen = target.temp;
+      if (target.temp >= 100) target.overheatTimer = OVERHEAT_GRACE_SEC;
+      target.vx = nx * 105;
+      target.vy = ny * 105;
+      sfx.playGrind();
+      sfx.playHeavyBlow();
+      spawnShockwave(target.x, target.y, '#38bdf8', 145);
+      spawnSparks(target.x, target.y, 34, '#38bdf8', 260);
+      addCallout('必殺・連撃直撃!! +17°C', target.x, target.y - 28, '#38bdf8', 19);
+    }
+    updateUltButtonUI();
+  }
+
+  // =========================================================================
+  // 10. PHYSICS, I/O PORTS, WALL CRASH & THERMAL SYSTEM
+  // =========================================================================
+  function updateSpinner(s, other, dt, pauseThermalCountdown = false) {
+    if (s.ultBoostTimer > 0) s.ultBoostTimer -= dt;
+    if (s.knockbackTimer > 0) s.knockbackTimer = Math.max(0, s.knockbackTimer - dt);
+    if (s.launchGlideTimer > 0) s.launchGlideTimer = Math.max(0, s.launchGlideTimer - dt);
+    if (s.pinBentTimer > 0) {
+      s.pinBentTimer = Math.max(0, s.pinBentTimer - dt);
+      if (s.pinBentTimer <= 0) s.bentPins = false;
+    }
+
+    if (!pauseThermalCountdown && s.ultCd > 0) {
+      s.ultCd = Math.max(0, s.ultCd - dt);
+    }
+
+    s.trail.push({ x: s.x, y: s.y });
+    if (s.trail.length > 10) s.trail.shift();
+
+    let tiltX = 0, tiltY = 0;
+    if (s.isPlayer) {
+      if (keys['KeyW'] || keys['ArrowUp']) tiltY -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) tiltY += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) tiltX -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) tiltX += 1;
+      if (dragTarget) {
+        const dx = dragTarget.x - s.x;
+        const dy = dragTarget.y - s.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 14) { tiltX = dx / d; tiltY = dy / d; }
+      }
+    } else {
+      let tx = other.x, ty = other.y;
+      if (s.temp > 86 || s.rpm < s.maxRpm * 0.30) {
+        tx = CX; ty = CY;
+      } else if (s.cpu.combatType === 'single') {
+        const portAng = getNearestIoPortAngle(other.x, other.y);
+        tx = other.x - Math.cos(portAng) * 18;
+        ty = other.y - Math.sin(portAng) * 18;
+      } else {
+        tx = CX * 0.35 + other.x * 0.65;
+        ty = CY * 0.35 + other.y * 0.65;
+      }
+      const dx = tx - s.x;
+      const dy = ty - s.y;
+      const d = Math.hypot(dx, dy) || 1;
+      tiltX = (dx / d) * 0.80;
+      tiltY = (dy / d) * 0.80;
+
+      // Enemy AI fires Special with style-specific tactics
+      if (ultState === 'normal' && s.ultCd <= 0) {
+        const playerVulnerableInCt = other.ultCd > 1.2 && battleTime >= 2.5;
+        const playerDistFromCenter = Math.hypot(other.x - CX, other.y - CY);
+        const strikeTrigger = s.cpu.combatType === 'single' && playerDistFromCenter > 135 && battleTime >= 2.8;
+        const rushTrigger = s.cpu.combatType === 'multi' && other.temp >= 70 && battleTime >= 2.8;
+        const timeOrLowRpm = battleTime >= aiNextUltReadyAt || (battleTime >= 3.0 && s.rpm < s.maxRpm * 0.75);
+        if (playerVulnerableInCt || strikeTrigger || rushTrigger || timeOrLowRpm) {
+          triggerEnemyUltimate();
+        }
+      }
+    }
+
+    const rx = s.x - CX;
+    const ry = s.y - CY;
+    const dist = Math.hypot(rx, ry) || 1;
+
+    s.inSocket = Math.abs(rx) <= SOCKET_HALF && Math.abs(ry) <= SOCKET_HALF;
+    if (s.inSocket && !s.prevSocket) {
+      addCallout('SOCKET! (RPM回復＆冷却↑)', s.x, s.y - 26, '#34d399', 13.5);
+    }
+    s.prevSocket = s.inSocket;
+
+    const edgeRatio = Math.min(1.2, dist / ARENA_RADIUS);
+    const gravMult = s.launchGlideTimer > 0 ? 0.22 : 1.0;
+    const grav = (1.65 + edgeRatio * edgeRatio * 2.2) * gravMult;
+    s.vx -= (rx / dist) * dist * grav * dt;
+    s.vy -= (ry / dist) * dist * grav * dt;
+
+    const rpmRatio = Math.max(0, Math.min(1.2, s.rpm / s.maxRpm));
+    s.vx += (-ry / dist) * 22 * rpmRatio * dt;
+    s.vy += (rx / dist) * 22 * rpmRatio * dt;
+
+    const speedStateMult = s.throttling ? 0.75 : (s.hotZone ? 1.12 : 1.0);
+    const boostMult = s.ultBoostTimer > 0 ? 1.45 : 1.0;
+    const tLen = Math.hypot(tiltX, tiltY);
+    if (tLen > 0.01 && s.launchGlideTimer <= 0) {
+      const steerForce = (s.isPlayer ? 255 : 215) * (s.cpu.spd || 1.0) * s.perfMult;
+      s.vx += (tiltX / tLen) * steerForce * speedStateMult * boostMult * s.dragMult * dt;
+      s.vy += (tiltY / tLen) * steerForce * speedStateMult * boostMult * s.dragMult * dt;
+    }
+
+    if (s.bentPins) {
+      s.pinWobblePhase += dt * 19;
+      s.vx += Math.cos(s.pinWobblePhase) * 195 * dt;
+      s.vy += Math.sin(s.pinWobblePhase * 1.35) * 195 * dt;
+      if (Math.random() < 0.3) spawnSparks(s.x, s.y, 1, '#fde047', 120);
+    }
+
+    if (s.inSocket && Math.random() < 0.25) {
+      spawnSparks(s.x, s.y, 1, '#38bdf8', 70);
+    }
+
+    const drag = s.launchGlideTimer > 0 ? 0.997 : (s.inSocket ? 0.992 : 0.986);
+    s.vx *= Math.pow(drag, dt * 60);
+    s.vy *= Math.pow(drag, dt * 60);
+
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.angle += (s.rpm / 60) * Math.PI * 2 * dt * 0.12;
+
+    // Perimeter Rim & 3 I/O Port Openings
+    const nrx = s.x - CX;
+    const nry = s.y - CY;
+    const newDist = Math.hypot(nrx, nry);
+    const wallLimit = ARENA_RADIUS - s.radius;
+
+    if (newDist > wallLimit && newDist > 0.001) {
+      const nx = nrx / newDist;
+      const ny = nry / newDist;
+      const ang = Math.atan2(nry, nrx);
+      const vn = s.vx * nx + s.vy * ny;
+      const inPort = isAngleInIoPort(ang);
+      const ringOutLocked = (ultState === 'homing' || ultState === 'qte');
+
+      if (inPort && !ringOutLocked) {
+        const vulnerableLowRpm = (s.rpm / s.maxRpm) <= 0.25 && vn > 35;
+        if (battleTime >= 0.8 && (s.knockbackTimer > 0 || s.launchGlideTimer > 0 || vulnerableLowRpm)) {
+          if (newDist > ARENA_RADIUS + 6) {
+            s.ringOut = true;
+            spawnSparks(CX + nx * ARENA_RADIUS, CY + ny * ARENA_RADIUS, 26, '#ef4444', 280);
+          }
+        } else {
+          s.x = CX + nx * wallLimit;
+          s.y = CY + ny * wallLimit;
+          if (vn > 0) {
+            s.vx -= 1.45 * vn * nx;
+            s.vy -= 1.45 * vn * ny;
+          }
+        }
+      } else {
+        // Blue Solid Wall: NEVER causes ring-out! Strictly bounce + WALL CRASH
+        s.x = CX + nx * wallLimit;
+        s.y = CY + ny * wallLimit;
+        if (vn > 0) {
+          const hitX = CX + nx * ARENA_RADIUS;
+          const hitY = CY + ny * ARENA_RADIUS;
+          const wasSpecialLaunch = s.launchGlideTimer > 0;
+          const wasStrongKnock = s.knockbackTimer > 0 && vn > 170;
+
+          s.vx -= 1.65 * vn * nx;
+          s.vy -= 1.65 * vn * ny;
+
+          if (!ringOutLocked && (wasSpecialLaunch || wasStrongKnock)) {
+            const pct = wasSpecialLaunch
+              ? (0.20 + Math.min(0.08, vn / 4500))
+              : (0.12 + Math.min(0.04, (vn - 170) / 3500));
+            const wallDmg = Math.round(s.maxRpm * pct * (s.bentPins ? 1.20 : 1.0));
+            s.rpm = Math.max(0, s.rpm - wallDmg);
+            s.launchGlideTimer = 0;
+
+            shakeMag = Math.max(shakeMag, wasSpecialLaunch ? 14 : 10);
+            spawnShockwave(hitX, hitY, '#38bdf8', wasSpecialLaunch ? 95 : 70);
+            spawnSparks(hitX, hitY, wasSpecialLaunch ? 32 : 22, '#38bdf8', 290);
+            sfx.playWallCrash();
+
+            const pinChance = wasSpecialLaunch ? 1.0 : (vn > 260 ? 0.85 : 0.60);
+            if (Math.random() < pinChance) {
+              if (s.bentPins) {
+                const shatter = Math.round(s.maxRpm * 0.06);
+                s.rpm = Math.max(0, s.rpm - shatter);
+              }
+              s.bentPins = true;
+              s.pinBentTimer = 4.5;
+              addCallout('WALL CRASH! (RPM大減＆ピン折れ)', CX + nx * (ARENA_RADIUS - 36), CY + ny * (ARENA_RADIUS - 36), '#38bdf8', 15);
+            } else {
+              addCallout('WALL CRASH! (RPM大減)', CX + nx * (ARENA_RADIUS - 36), CY + ny * (ARENA_RADIUS - 36), '#38bdf8', 15);
+            }
+          } else {
+            spawnSparks(hitX, hitY, 6, '#38bdf8', 140);
+            sfx.playClang(Math.min(0.5, vn / 360));
+          }
+        }
+      }
+    }
+
+    if (s.inSocket) {
+      s.rpm = Math.min(s.maxRpm, s.rpm + s.maxRpm * 0.022 * dt);
+    } else {
+      // Identical passive RPM decay for STRIKE and RUSH within the same Tier
+      const decayRate = 0.0135 * (s.throttling ? 1.35 : 1.0);
+      s.rpm = Math.max(0, s.rpm - s.maxRpm * decayRate * dt);
+    }
+
+    if (!pauseThermalCountdown) {
+      const passiveGen = 4.0 * s.cpu.heatGen * s.heatMult;
+      const passiveCool = (7.2 * s.coolRating) + (s.inSocket ? 14.5 : 0);
+      s.temp = Math.max(32, Math.min(100, s.temp + (passiveGen - passiveCool) * dt));
+      if (s.temp > s.maxTempSeen) s.maxTempSeen = s.temp;
+
+      s.hotZone = s.temp >= 75 && s.temp < 90;
+      s.throttling = s.temp >= 90;
+
+      if (s.hotZone && !s.prevHot) addCallout('HOT ZONE! (火力+20% 速度+12%)', s.x, s.y - 28, '#f59e0b', 14);
+      if (s.throttling && !s.prevTh) addCallout('THROTTLING! (速度-25%)', s.x, s.y - 28, '#ef4444', 14.5);
+      s.prevHot = s.hotZone;
+      s.prevTh = s.throttling;
+
+      if (s.temp >= 100) {
+        s.overheatTimer -= dt;
+      } else if (s.temp < 98) {
+        s.overheatTimer = OVERHEAT_GRACE_SEC;
+      }
+    }
+
+    for (const cap of CAPACITORS) {
+      const dx = s.x - cap.x;
+      const dy = s.y - cap.y;
+      const d = Math.hypot(dx, dy);
+      const minD = s.radius + cap.r;
+      if (d < minD && d > 0.001) {
+        const nx = dx / d;
+        const ny = dy / d;
+        s.x = cap.x + nx * minD;
+        s.y = cap.y + ny * minD;
+        const vn = s.vx * nx + s.vy * ny;
+        if (vn < 0) {
+          s.vx -= 1.8 * vn * nx;
+          s.vy -= 1.8 * vn * ny;
+          s.rpm = Math.max(0, s.rpm - s.maxRpm * 0.015);
+          spawnSparks(cap.x + nx * cap.r, cap.y + ny * cap.r, 7, '#fde047', 180);
+          sfx.playZap();
+          shakeMag = Math.max(shakeMag, 3.5);
+        }
+      }
+    }
+  }
+
+  function resolveClash(dt) {
+    if (contactCooldown > 0) contactCooldown = Math.max(0, contactCooldown - dt);
+
+    const dx = enemy.x - player.x;
+    const dy = enemy.y - player.y;
+    const d = Math.hypot(dx, dy);
+    const minD = player.radius + enemy.radius;
+    if (d >= minD || d < 0.001) return;
+
+    // Immediate positional separation so circles NEVER remain overlapping
+    const nx = dx / d;
+    const ny = dy / d;
+    const overlap = (minD - d) + 1.5;
+    const totalMass = player.mass + enemy.mass;
+    player.x -= nx * overlap * (enemy.mass / totalMass);
+    player.y -= ny * overlap * (enemy.mass / totalMass);
+    enemy.x += nx * overlap * (player.mass / totalMass);
+    enemy.y += ny * overlap * (player.mass / totalMass);
+
+    const rvx = enemy.vx - player.vx;
+    const rvy = enemy.vy - player.vy;
+    const relNormal = rvx * nx + rvy * ny;
+
+    // Strict 0.28s anti-multi-hit cooldown: cleanly separate without rapid shredding
+    if (contactCooldown > 0) {
+      if (relNormal < 45) {
+        const sepSpeed = 55;
+        player.vx -= nx * sepSpeed * (enemy.mass / totalMass);
+        player.vy -= ny * sepSpeed * (enemy.mass / totalMass);
+        enemy.vx += nx * sepSpeed * (player.mass / totalMass);
+        enemy.vy += ny * sepSpeed * (player.mass / totalMass);
+      }
+      return;
+    }
+
+    if (relNormal > 0) return;
+    contactCooldown = 0.28;
+
+    // Unified normal-contact physics (100% identical between STRIKE & RUSH of the same Tier)
+    const impact = Math.abs(relNormal);
+    const pHot = player.hotZone ? 1.20 : 1.0;
+    const eHot = enemy.hotZone ? 1.20 : 1.0;
+    const pAtk = player.cpu.power * player.perfMult * player.atkMult * pHot;
+    const eAtk = enemy.cpu.power * enemy.perfMult * eHot;
+
+    const pRpmRatio = player.rpm / player.maxRpm;
+    const eRpmRatio = enemy.rpm / enemy.maxRpm;
+    const pKbScale = 1.0 + (1.0 - pRpmRatio) * 1.4 + (player.bentPins ? 0.30 : 0);
+    const eKbScale = 1.0 + (1.0 - eRpmRatio) * 1.4 + (enemy.bentPins ? 0.30 : 0);
+
+    const restitution = 0.78;
+    const baseImpulse = -(1 + restitution) * relNormal / (1 / player.mass + 1 / enemy.mass);
+
+    const pKnock = 0.90 * (eAtk / player.mass) * pKbScale;
+    const eKnock = 0.90 * (pAtk / enemy.mass) * eKbScale;
+
+    player.vx -= baseImpulse * nx * pKnock;
+    player.vy -= baseImpulse * ny * pKnock;
+    enemy.vx += baseImpulse * nx * eKnock;
+    enemy.vy += baseImpulse * ny * eKnock;
+
+    if (impact > 110) {
+      if (impact * eKnock > 145) enemy.knockbackTimer = Math.max(enemy.knockbackTimer, 0.70);
+      if (impact * pKnock > 145) player.knockbackTimer = Math.max(player.knockbackTimer, 0.70);
+    }
+
+    const pDmg = Math.round((85 + impact * 0.65) * eAtk * (player.bentPins ? 1.20 : 1.0));
+    const eDmg = Math.round((85 + impact * 0.65) * pAtk * (enemy.bentPins ? 1.20 : 1.0));
+    player.rpm = Math.max(0, player.rpm - pDmg);
+    enemy.rpm = Math.max(0, enemy.rpm - eDmg);
+
+    player.temp = Math.min(100, player.temp + (3.0 + impact * 0.014) * player.heatMult);
+    enemy.temp = Math.min(100, enemy.temp + (3.0 + impact * 0.014) * enemy.heatMult);
+
+    const midX = (player.x + enemy.x) * 0.5;
+    const midY = (player.y + enemy.y) * 0.5;
+
+    if (impact > 165) {
+      hitstopTimer = 0.045;
+      shakeMag = Math.max(shakeMag, Math.min(13, impact * 0.05));
+      spawnShockwave(midX, midY, '#facc15', 90);
+      spawnSparks(midX, midY, 22, '#fde047', 270);
+      sfx.playHeavyBlow();
+      addCallout('CLASH!!', midX, midY - 24, '#facc15', 19);
+
+      if (!enemy.bentPins && Math.random() < 0.24) {
+        enemy.bentPins = true;
+        enemy.pinBentTimer = 4.5;
+        addCallout('PIN BENT! (軸ブレ＆被ダメ+20%)', enemy.x, enemy.y - 24, '#c084fc', 14);
+      }
+      if (!player.bentPins && Math.random() < 0.24) {
+        player.bentPins = true;
+        player.pinBentTimer = 4.5;
+        addCallout('PIN BENT! (軸ブレ＆被ダメ+20%)', player.x, player.y - 24, '#c084fc', 14);
+      }
+    } else {
+      spawnSparks(midX, midY, 10, '#38bdf8', 200);
+      sfx.playClang(Math.min(1, impact / 250));
+      shakeMag = Math.max(shakeMag, Math.min(7, impact * 0.03));
+    }
+  }
+
+  // =========================================================================
+  // 11. MATCH END, TIER-BASED BSOD REPAIR FEE & WIN TRACKING
+  // =========================================================================
+  function copyTextFallback(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  function finishBattle(winner, mode, reasonText) {
+    if (phase === 'ended') return;
+    phase = 'ended';
+    ultState = 'normal';
+    arenaBanner.classList.remove('show');
+    ultBtn.disabled = true;
+    dragTarget = null;
+    sfx.updateLoops(false, 0);
+
+    if (winner === 'player') sfx.playVictory();
+    else sfx.playEnd(mode);
+
+    const opp = currentOppCpu || CPUS[1];
+    const eq = getActiveEquip();
+    const pBios = BIOS_OC_MODES.find(b => b.id === eq.biosOc) || BIOS_OC_MODES[0];
+
+    let rewardHtml = '';
+    let moneyDeltaText = '';
+
+    if (devMode) {
+      moneyDeltaText = 'DEV MODE (記録なし)';
+      rewardHtml = `<div class="dev-banner inline-card show" style="padding:10px 12px;">🛠️ DEV MODE のため戦績・撃破数・所持金は記録されません</div>`;
+    } else if (winner === 'player') {
+      saveData.winsByCpu[opp.id] = (saveData.winsByCpu[opp.id] || 0) + 1;
+      let earned = opp.winReward;
+      const tags = [];
+      if (pasteOutcome.isDry) {
+        earned = Math.round(earned * 1.30);
+        tags.push('+30% 乾式ボーナス');
+      }
+      if (mode === 'bsod') {
+        const junkBonus = Math.round(opp.winReward * 0.20);
+        earned += junkBonus;
+        tags.push(`ジャンク買取 +¥${junkBonus.toLocaleString()}`);
+      }
+      saveData.money += earned;
+      moneyDeltaText = `+¥${earned.toLocaleString()}`;
+      rewardHtml = `<div class="reward-box">🏆 勝利賞金 +¥${earned.toLocaleString()} ${tags.length ? `[${tags.join(' / ')}]` : ''}<br><small>所持金: ¥${saveData.money.toLocaleString()}</small></div>`;
+    } else if (winner === 'enemy' && mode === 'bsod') {
+      const pTier = player.cpu.tier || 1;
+      const fee = REPAIR_FEES_BY_TIER[pTier] || 400;
+      const before = saveData.money;
+      saveData.money = Math.max(0, saveData.money - fee);
+      const floored = before - fee < 0;
+      moneyDeltaText = `-¥${fee.toLocaleString()} (修理費)`;
+      rewardHtml = `<div class="reward-box penalty">💸 CPU焼損修理費 -¥${fee.toLocaleString()} (Tier ${pTier}・参加賞なし)<br><small>所持金: ¥${saveData.money.toLocaleString()}${floored ? '（残高 ¥0 下限ストップ）' : ''}</small></div>`;
+    } else {
+      saveData.money += opp.loseReward;
+      moneyDeltaText = `+¥${opp.loseReward.toLocaleString()}`;
+      rewardHtml = `<div class="reward-box">参加賞 +¥${opp.loseReward.toLocaleString()}（所持金: ¥${saveData.money.toLocaleString()}）</div>`;
+    }
+
+    if (!devMode) {
+      persistSave();
+      updateMoneyDisplays();
+    }
+
+    const statsHtml = `
+      ${rewardHtml}
+      <div class="stats-table">
+        <div class="stat-cell"><span>決まり手</span><b>${reasonText}</b></div>
+        <div class="stat-cell"><span>バトル時間</span><b>${battleTime.toFixed(1)} 秒</b></div>
+        <div class="stat-cell"><span>自機 残RPM</span><b>${Math.round((player.rpm / player.maxRpm) * 100)}%</b></div>
+        <div class="stat-cell"><span>自機 最高温度</span><b>${Math.round(player.maxTempSeen)}°C</b></div>
+      </div>
+    `;
+
+    const shareSummary = `【CPUブレード】${winner === 'player' ? '🏆VICTORY' : '💀DEFEAT'}！ ${player.cpu.name}(${pBios.name}/${pasteOutcome.label}) vs ${enemy.cpu.name} | 決まり手:${reasonText} | ${moneyDeltaText} #CPUブレード`;
+
+    const buttonsHtml = `
+      <div class="result-actions">
+        <button class="res-btn res-btn-primary" id="rematchBtn" type="button">すぐ再戦</button>
+        <button class="res-btn res-btn-share" id="copyResultBtn" type="button">📋 結果をコピー</button>
+        <button class="res-btn res-btn-secondary" id="toGarageBtn" type="button">ガレージへ</button>
+      </div>
+    `;
+
+    if (winner === 'player') {
+      resultOverlay.className = 'result-overlay mode-win';
+      const miniBsodHtml = mode === 'bsod' ? `
+        <div class="mini-bsod-monitor">
+          <div class="mini-bsod-top"><span>:(</span><span>ENEMY CPU CRASHED (BSOD)</span></div>
+          <div class="mini-bsod-desc">敵のCPU（${enemy.cpu.name}）が熱暴走でブルースクリーン落ち！<br>停止コード: ${reasonText}</div>
+        </div>
+      ` : `
+        <div class="result-reason-text">
+          ${mode === 'eject' ? '⚡ 安全な取り外しに失敗（I/Oポート場外）で勝利！' : '🛑 敵のシャットダウン（回転停止）により勝利！'}
+        </div>
+      `;
+      resultOverlay.innerHTML = `<div class="win-card"><div class="giant-win-header">🏆 VICTORY!!</div>${miniBsodHtml}${statsHtml}${buttonsHtml}</div>`;
+    } else if (winner === 'enemy' && mode === 'bsod') {
+      resultOverlay.className = 'result-overlay mode-bsod';
+      resultOverlay.innerHTML = `
+        <div class="bsod-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div class="bsod-face">:(</div>
+            <div class="giant-lose-header">💀 DEFEAT...</div>
+          </div>
+          <div class="bsod-title">自分のCPU（${player.cpu.name}）に致命的なエラーが発生し、ブルースクリーンで強制終了しました。</div>
+          <div class="bsod-code">停止コード: ${reasonText}<br>原因デバイス: ${player.cpu.name} (${pBios.name})</div>
+          ${statsHtml}
+          ${buttonsHtml}
+        </div>
+      `;
+    } else {
+      resultOverlay.className = 'result-overlay mode-lose';
+      const titleText = winner === 'draw' ? '🤝 DRAW' : '💀 DEFEAT...';
+      const reasonDesc = winner === 'draw'
+        ? '両機同時にシャットダウン（引き分け）'
+        : (mode === 'eject' ? '⚠ 安全な取り外しに失敗（場外）で敗北…' : '🛑 シャットダウン（回転停止）で敗北…');
+      resultOverlay.innerHTML = `<div class="lose-card"><div class="giant-lose-header">${titleText}</div><div class="result-reason-text">${reasonDesc}</div>${statsHtml}${buttonsHtml}</div>`;
+    }
+
+    document.getElementById('rematchBtn').onclick = () => enterPastePhase();
+    document.getElementById('toGarageBtn').onclick = () => {
+      resultOverlay.classList.add('hidden');
+      garageOverlay.classList.remove('hidden');
+      phase = 'garage';
+      renderGarage();
+    };
+    const copyBtn = document.getElementById('copyResultBtn');
+    copyBtn.onclick = () => {
+      copyTextFallback(shareSummary);
+      copyBtn.textContent = '✅ コピーしました！';
+      setTimeout(() => { copyBtn.textContent = '📋 結果をコピー'; }, 1800);
+    };
+  }
+
+  // =========================================================================
+  // 12. HUD & CANVAS RENDERING
+  // =========================================================================
+  function updateHUD() {
+    if (!player || !enemy) return;
+    const pPct = Math.round((player.rpm / player.maxRpm) * 100);
+    const ePct = Math.round((enemy.rpm / enemy.maxRpm) * 100);
+
+    document.getElementById('pRpmVal').textContent = `${pPct}% (${Math.round(player.rpm).toLocaleString()})`;
+    document.getElementById('pRpmBar').style.width = `${Math.min(100, pPct)}%`;
+    document.getElementById('pTempVal').textContent = `${Math.round(player.temp)}°C`;
+    document.getElementById('pTempBar').style.width = `${Math.min(100, player.temp)}%`;
+
+    const pCtPct = player.ultCd <= 0 ? 100 : Math.max(0, (1 - player.ultCd / player.ultMaxCd) * 100);
+    document.getElementById('pCtVal').textContent = player.ultCd <= 0 ? '⚡ SPECIAL READY' : `CT ${player.ultCd.toFixed(1)}s`;
+    const pCtBar = document.getElementById('pCtBar');
+    pCtBar.style.width = `${pCtPct}%`;
+    pCtBar.classList.toggle('bar-ct-ready', player.ultCd <= 0);
+
+    document.getElementById('eRpmVal').textContent = `${ePct}% (${Math.round(enemy.rpm).toLocaleString()})`;
+    document.getElementById('eRpmBar').style.width = `${Math.min(100, ePct)}%`;
+    document.getElementById('eTempVal').textContent = `${Math.round(enemy.temp)}°C`;
+    document.getElementById('eTempBar').style.width = `${Math.min(100, enemy.temp)}%`;
+
+    const eCtPct = enemy.ultCd <= 0 ? 100 : Math.max(0, (1 - enemy.ultCd / enemy.ultMaxCd) * 100);
+    document.getElementById('eCtVal').textContent = enemy.ultCd <= 0 ? '⚡ SPECIAL READY' : `CT ${enemy.ultCd.toFixed(1)}s`;
+    const eCtBar = document.getElementById('eCtBar');
+    eCtBar.style.width = `${eCtPct}%`;
+    eCtBar.classList.toggle('bar-ct-ready', enemy.ultCd <= 0);
+
+    document.getElementById('pHud').classList.toggle('is-hot', player.hotZone);
+    document.getElementById('pHud').classList.toggle('is-throttling', player.throttling);
+    document.getElementById('eHud').classList.toggle('is-hot', enemy.hotZone);
+    document.getElementById('eHud').classList.toggle('is-throttling', enemy.throttling);
+
+    const renderBadges = (s, id) => {
+      let h = '';
+      if (s.ultCd <= 0) h += '<span class="status-badge b-ready">⚡ SPECIAL READY</span>';
+      else h += `<span class="status-badge b-ct">🔒 CT ${s.ultCd.toFixed(1)}s (迎撃不可)</span>`;
+
+      if (s.inSocket) h += '<span class="status-badge b-sock">🔌 ソケット: 回復＆冷却↑</span>';
+      if (s.hotZone) h += '<span class="status-badge b-hot">🔥 ホットゾーン: 火力+20%</span>';
+      if (s.throttling && s.temp < 100) h += '<span class="status-badge b-th">🌡 スロットリング: 速度-25%</span>';
+      if (s.temp >= 100) h += '<span class="status-badge b-melt">💀 メルトダウン寸前!</span>';
+      if (s.bentPins) h += '<span class="status-badge b-pin">⚡ ピン折れ: 被ダメ+20%</span>';
+      document.getElementById(id).innerHTML = h;
+    };
+    renderBadges(player, 'pBadges');
+    renderBadges(enemy, 'eBadges');
+  }
+
+  function drawMotherboard() {
+    ctx.save();
+    ctx.translate(CX, CY);
+
+    ctx.beginPath();
+    ctx.arc(0, 0, ARENA_RADIUS + 26, 0, Math.PI * 2);
+    ctx.fillStyle = '#040d09';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(234, 179, 8, 0.35)';
+    ctx.stroke();
+
+    const bgGrad = ctx.createRadialGradient(0, 0, 20, 0, 0, ARENA_RADIUS);
+    bgGrad.addColorStop(0, '#133728');
+    bgGrad.addColorStop(0.74, '#0c231a');
+    bgGrad.addColorStop(1, '#071510');
+    ctx.beginPath();
+    ctx.arc(0, 0, ARENA_RADIUS, 0, Math.PI * 2);
+    ctx.fillStyle = bgGrad;
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, ARENA_RADIUS - 4, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(217, 179, 98, 0.18)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * SOCKET_HALF, Math.sin(a) * SOCKET_HALF);
+      ctx.lineTo(Math.cos(a) * 130, Math.sin(a) * 130);
+      ctx.lineTo(Math.cos(a + 0.14) * (ARENA_RADIUS - 8), Math.sin(a + 0.14) * (ARENA_RADIUS - 8));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    for (let i = 0; i < 3; i++) {
+      const startA = IO_PORT_ANGLES[i] + IO_PORT_HALF_ARC;
+      const endA = IO_PORT_ANGLES[(i + 1) % 3] - IO_PORT_HALF_ARC;
+      ctx.beginPath();
+      ctx.arc(0, 0, ARENA_RADIUS, startA, endA);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, ARENA_RADIUS - 2, startA, endA);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.stroke();
+    }
+
+    const portPulse = 0.65 + Math.sin(performance.now() * 0.008) * 0.3;
+    const isLocked = (ultState === 'homing' || ultState === 'qte');
+    for (const port of IO_PORTS) {
+      const pAng = port.angle;
+      ctx.beginPath();
+      ctx.arc(0, 0, ARENA_RADIUS, pAng - IO_PORT_HALF_ARC, pAng + IO_PORT_HALF_ARC);
+      ctx.lineWidth = 9;
+      ctx.strokeStyle = isLocked ? 'rgba(56, 189, 248, 0.85)' : `rgba(239, 68, 68, ${portPulse})`;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.rotate(pAng);
+      ctx.fillStyle = isLocked ? '#bae6fd' : '#fca5a5';
+      ctx.font = '900 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.save();
+      ctx.translate(ARENA_RADIUS + 16, 0);
+      ctx.rotate(Math.PI / 2);
+      ctx.fillText(isLocked ? 'LOCKED' : port.label, 0, 3);
+      ctx.restore();
+
+      ctx.strokeStyle = isLocked ? 'rgba(56, 189, 248, 0.8)' : `rgba(250, 204, 21, ${portPulse})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(ARENA_RADIUS - 14, -6);
+      ctx.lineTo(ARENA_RADIUS - 6, 0);
+      ctx.lineTo(ARENA_RADIUS - 14, 6);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const sPulse = 0.52 + Math.sin(performance.now() * 0.005) * 0.25;
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+    ctx.fillRect(-SOCKET_HALF, -SOCKET_HALF, SOCKET_HALF * 2, SOCKET_HALF * 2);
+    ctx.strokeStyle = `rgba(52, 211, 153, ${sPulse})`;
+    ctx.lineWidth = 2.6;
+    ctx.strokeRect(-SOCKET_HALF, -SOCKET_HALF, SOCKET_HALF * 2, SOCKET_HALF * 2);
+    ctx.strokeStyle = 'rgba(234, 179, 8, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-SOCKET_HALF + 5, -SOCKET_HALF + 5, (SOCKET_HALF - 5) * 2, (SOCKET_HALF - 5) * 2);
+    ctx.fillStyle = 'rgba(167, 243, 208, 0.78)';
+    ctx.font = 'bold 9.5px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('CPU SOCKET', 0, 3);
+    ctx.restore();
+
+    for (const cap of CAPACITORS) {
+      ctx.beginPath();
+      ctx.arc(cap.x + 2, cap.y + 3, cap.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fill();
+      const cg = ctx.createRadialGradient(cap.x - 4, cap.y - 4, 2, cap.x, cap.y, cap.r);
+      cg.addColorStop(0, '#f8fafc');
+      cg.addColorStop(0.6, '#64748b');
+      cg.addColorStop(1, '#1e293b');
+      ctx.beginPath();
+      ctx.arc(cap.x, cap.y, cap.r, 0, Math.PI * 2);
+      ctx.fillStyle = cg;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.stroke();
+    }
+  }
+
+  function drawCpu(s) {
+    const cpu = s.cpu;
+    const teamColor = s.isPlayer ? '#00f5d4' : '#ff3b6b';
+
+    // Motion Trail Ribbon
+    if (s.trail && s.trail.length > 1) {
+      for (let i = 0; i < s.trail.length - 1; i++) {
+        const pt = s.trail[i];
+        const ratio = (i + 1) / s.trail.length;
+        ctx.save();
+        ctx.globalAlpha = ratio * 0.28;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, cpu.radius * (0.45 + ratio * 0.45), 0, Math.PI * 2);
+        ctx.fillStyle = teamColor;
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+
+    // Team Glow Ring + Rotating Brackets for Player
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, cpu.radius + 6, 0, Math.PI * 2);
+    ctx.strokeStyle = teamColor;
+    ctx.lineWidth = s.isPlayer ? 3.4 : 2.6;
+    ctx.shadowColor = teamColor;
+    ctx.shadowBlur = s.isPlayer ? 15 : 9;
+    ctx.stroke();
+
+    if (s.isPlayer) {
+      const bAng = performance.now() * 0.0025;
+      ctx.rotate(bAng);
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 4; i++) {
+        const a0 = i * (Math.PI / 2) - 0.22;
+        const a1 = i * (Math.PI / 2) + 0.22;
+        ctx.beginPath();
+        ctx.arc(0, 0, cpu.radius + 11, a0, a1);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    if (s.inSocket) {
+      ctx.beginPath();
+      ctx.arc(0, 0, cpu.radius + 13, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    if (s.hotZone || s.throttling || s.ultBoostTimer > 0) {
+      const col = s.throttling ? '239, 68, 68' : '245, 158, 11';
+      const rg = ctx.createRadialGradient(0, 0, cpu.radius * 0.5, 0, 0, cpu.radius + 20);
+      rg.addColorStop(0, `rgba(${col}, 0.58)`);
+      rg.addColorStop(1, `rgba(${col}, 0)`);
+      ctx.beginPath();
+      ctx.arc(0, 0, cpu.radius + 20, 0, Math.PI * 2);
+      ctx.fillStyle = rg;
+      ctx.fill();
+    }
+
+    ctx.rotate(s.angle);
+
+    ctx.fillStyle = cpu.pcbRim;
+    if (cpu.combatType === 'single') {
+      const count = Math.max(2, Math.min(8, cpu.cores));
+      for (let i = 0; i < count; i++) {
+        ctx.save();
+        ctx.rotate((i / count) * Math.PI * 2);
+        ctx.beginPath();
+        ctx.moveTo(cpu.radius - 6, -6.5);
+        ctx.lineTo(cpu.radius + 10, 0);
+        ctx.lineTo(cpu.radius - 6, 6.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    } else {
+      const teeth = Math.min(18, Math.max(6, cpu.cores));
+      for (let i = 0; i < teeth; i++) {
+        ctx.save();
+        ctx.rotate((i / teeth) * Math.PI * 2);
+        ctx.fillRect(cpu.radius - 5, -2.5, 8, 5);
+        ctx.restore();
+      }
+    }
+
+    const r = cpu.radius * 0.85;
+    ctx.fillStyle = cpu.pcbColor;
+    ctx.strokeStyle = teamColor;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(-r, -r, r * 2, r * 2, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    const ir = cpu.radius * 0.62;
+    const ihsGrad = ctx.createLinearGradient(-ir, -ir, ir, ir);
+    ihsGrad.addColorStop(0, '#ffffff');
+    ihsGrad.addColorStop(0.5, cpu.ihsColor);
+    ihsGrad.addColorStop(1, '#64748b');
+    ctx.fillStyle = ihsGrad;
+    ctx.strokeStyle = cpu.ihsAccent;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(-ir, -ir, ir * 2, ir * 2, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // LED Indicator Dot
+    ctx.beginPath();
+    ctx.arc(ir - 5, -ir + 5, 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = teamColor;
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 7.5px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(cpu.short, 0, 2.5);
+    ctx.restore();
+
+    // Non-rotating Team Label (▼ YOU / ▼ ENEMY)
+    ctx.save();
+    const labelText = s.isPlayer ? '▼ YOU' : '▼ ENEMY';
+    ctx.font = '900 10px monospace';
+    const textW = ctx.measureText(labelText).width;
+    const boxW = textW + 10;
+    const boxH = 16;
+    const lx = s.x - boxW * 0.5;
+    const ly = s.y - cpu.radius - 27;
+    ctx.fillStyle = 'rgba(4, 10, 16, 0.84)';
+    ctx.strokeStyle = teamColor;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(lx, ly, boxW, boxH, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = teamColor;
+    ctx.textAlign = 'center';
+    ctx.fillText(labelText, s.x, ly + 11.5);
+    ctx.restore();
+
+    // Red 1.0s Overheat Countdown Ring
+    if (s.temp >= 100 && ultState === 'normal') {
+      const ratio = Math.max(0, s.overheatTimer / OVERHEAT_GRACE_SEC);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, cpu.radius + 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`BSOD ${s.overheatTimer.toFixed(1)}s`, s.x, s.y - cpu.radius - 34);
+      ctx.restore();
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
+    const sx = shakeMag > 0.1 ? (Math.random() - 0.5) * shakeMag * 2 : 0;
+    const sy = shakeMag > 0.1 ? (Math.random() - 0.5) * shakeMag * 2 : 0;
+
+    ctx.save();
+    ctx.translate(sx, sy);
+    drawMotherboard();
+
+    if (ultState === 'slowmo' || ultState === 'unblockable') {
+      ctx.fillStyle = 'rgba(2, 6, 16, 0.44)';
+      ctx.fillRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
+    }
+
+    if (player && enemy) {
+      drawCpu(player);
+      drawCpu(enemy);
+    }
+
+    for (const sw of shockwaves) {
+      ctx.globalAlpha = Math.max(0, sw.life);
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 4 * sw.life;
+      ctx.stroke();
+    }
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (const c of callouts) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, c.life));
+      ctx.font = `900 ${c.size}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+      ctx.strokeText(c.text, c.x, c.y);
+      ctx.fillStyle = c.color;
+      ctx.fillText(c.text, c.x, c.y);
+    }
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 13. MAIN 60FPS LOOP
+  // =========================================================================
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const rawDt = Math.min(0.033, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    shakeMag *= Math.pow(0.84, rawDt * 60);
+
+    if (phase === 'paste' && !pasteLocked) {
+      const st = PASTE_STYLES.find(s => s.id === selectedPasteStyle) || PASTE_STYLES[0];
+      if (st.speed > 0) {
+        pastePos += pasteDir * st.speed * rawDt;
+        if (pastePos >= 100) { pastePos = 100; pasteDir = -1; }
+        if (pastePos <= 0) { pastePos = 0; pasteDir = 1; }
+        document.getElementById('pasteNeedle').style.left = `${pastePos}%`;
+      }
+    } else if (phase === 'launch') {
+      launchPos += launchDir * 130 * rawDt;
+      if (launchPos >= 100) { launchPos = 100; launchDir = -1; }
+      if (launchPos <= 0) { launchPos = 0; launchDir = 1; }
+      document.getElementById('launchNeedle').style.left = `${launchPos}%`;
+    } else if (phase === 'battle') {
+      if (player.throttling && ultState === 'normal') {
+        warnPulseTimer -= rawDt;
+        if (warnPulseTimer <= 0) { warnPulseTimer = 0.55; sfx.playWarnPulse(); }
+      }
+
+      if (ultState === 'slowmo' || ultState === 'unblockable') {
+        ultTimer -= rawDt;
+        const fill = document.getElementById('cutinTimerFill');
+        if (fill) fill.style.width = `${Math.max(0, (ultTimer / ultDuration) * 100)}%`;
+
+        const slowDt = rawDt * 0.14;
+        updateSpinner(player, enemy, slowDt, true);
+        updateSpinner(enemy, player, slowDt, true);
+
+        if (ultState === 'slowmo' && ultInitiator === 'player' && aiCounterPlanned) {
+          aiCounterDelay -= rawDt;
+          if (aiCounterDelay <= 0) {
+            aiCounterPlanned = false;
+            enemy.temp = Math.min(96.0, enemy.temp + 6);
+            startHomingClash();
+          }
+        }
+        if ((ultState === 'slowmo' || ultState === 'unblockable') && ultTimer <= 0) {
+          if (ultInitiator === 'player') executeSoloUltimate(player, enemy);
+          else executeSoloUltimate(enemy, player);
+        }
+      } else if (ultState === 'homing') {
+        ultTimer -= rawDt;
+        const ax = Math.cos(clashAxisAngle);
+        const ay = Math.sin(clashAxisAngle);
+        const pTX = clashX - ax * (player.radius * 0.92);
+        const pTY = clashY - ay * (player.radius * 0.92);
+        const eTX = clashX + ax * (enemy.radius * 0.92);
+        const eTY = clashY + ay * (enemy.radius * 0.92);
+        player.x += (pTX - player.x) * Math.min(1, rawDt * 13);
+        player.y += (pTY - player.y) * Math.min(1, rawDt * 13);
+        enemy.x += (eTX - enemy.x) * Math.min(1, rawDt * 13);
+        enemy.y += (eTY - enemy.y) * Math.min(1, rawDt * 13);
+        player.angle += rawDt * 42;
+        enemy.angle -= rawDt * 42;
+        spawnSparks(player.x, player.y, 1, '#00f5d4', 120);
+        spawnSparks(enemy.x, enemy.y, 1, '#ff3b6b', 120);
+        if (ultTimer <= 0) startQteClash();
+      } else if (ultState === 'qte') {
+        ultTimer -= rawDt;
+        const ax = Math.cos(clashAxisAngle);
+        const ay = Math.sin(clashAxisAngle);
+        const pushOffset = ((qteBalance - 50) / 50) * 14;
+        const cxPush = clashX + ax * pushOffset;
+        const cyPush = clashY + ay * pushOffset;
+        player.x = cxPush - ax * (player.radius * 0.92) + (Math.random() - 0.5) * 4;
+        player.y = cyPush - ay * (player.radius * 0.92) + (Math.random() - 0.5) * 4;
+        enemy.x = cxPush + ax * (enemy.radius * 0.92) + (Math.random() - 0.5) * 4;
+        enemy.y = cyPush + ay * (enemy.radius * 0.92) + (Math.random() - 0.5) * 4;
+        player.angle += rawDt * 55;
+        enemy.angle -= rawDt * 55;
+
+        const pClashRate = Math.min(6.5, Math.max(3.5, (6.0 * player.cooler.clashHeatMult) / Math.max(0.75, player.coolRating * 0.7)));
+        const eClashRate = Math.min(6.5, Math.max(3.5, (6.0 * enemy.cooler.clashHeatMult) / Math.max(0.75, enemy.coolRating * 0.7)));
+        player.temp = Math.min(96.0, player.temp + pClashRate * rawDt);
+        enemy.temp = Math.min(96.0, enemy.temp + eClashRate * rawDt);
+        if (player.temp > player.maxTempSeen) player.maxTempSeen = player.temp;
+        if (enemy.temp > enemy.maxTempSeen) enemy.maxTempSeen = enemy.temp;
+
+        const eSpec = 0.85 + (enemy.rpm / enemy.maxRpm) * 0.50 + (enemy.effClock / 5.5) * 0.45 + (enemy.cpu.tier - 1) * 0.22;
+        qteBalance = Math.max(0, qteBalance - 21.5 * eSpec * rawDt);
+
+        if (Math.random() < 0.45) spawnSparks(clashX, clashY, 3, '#fde047', 240);
+        shakeMag = Math.max(shakeMag, 3.5);
+
+        arenaBanner.innerHTML = `
+          <div class="qte-box">
+            <div class="qte-header">
+              <span style="color:#00f5d4">PLAYER (${qtePlayerMashes}連打)</span>
+              <span style="color:#fde047">鍔迫り合い ${Math.max(0, ultTimer).toFixed(1)}s</span>
+              <span style="color:#ff6b8b">ENEMY</span>
+            </div>
+            <div class="qte-bar-wrap">
+              <div class="qte-bar-player" style="width:${qteBalance.toFixed(1)}%"></div>
+              <div class="qte-mid-line"></div>
+            </div>
+          </div>
+        `;
+        arenaBanner.classList.add('show');
+
+        if (ultTimer <= 0) resolveQteClash();
+      } else {
+        if (hitstopTimer > 0) {
+          hitstopTimer -= rawDt;
+        } else {
+          battleTime += rawDt;
+          updateSpinner(player, enemy, rawDt, false);
+          updateSpinner(enemy, player, rawDt, false);
+          resolveClash(rawDt);
+
+          const avgRpm = ((player.rpm / player.maxRpm) + (enemy.rpm / enemy.maxRpm)) * 0.5;
+          sfx.updateLoops(true, avgRpm);
+
+          if (enemy.overheatTimer <= 0) finishBattle('player', 'bsod', 'THERMAL_MELTDOWN (100°C)');
+          else if (player.overheatTimer <= 0) finishBattle('enemy', 'bsod', 'THERMAL_MELTDOWN (100°C)');
+          else if (enemy.ringOut) finishBattle('player', 'eject', '安全な取り外しに失敗 (I/Oポート場外)');
+          else if (player.ringOut) finishBattle('enemy', 'eject', '安全な取り外しに失敗 (I/Oポート場外)');
+          else if (player.rpm <= 0 && enemy.rpm <= 0) finishBattle('draw', 'shutdown', '同時シャットダウン');
+          else if (enemy.rpm <= 0) finishBattle('player', 'shutdown', 'シャットダウン (0 RPM)');
+          else if (player.rpm <= 0) finishBattle('enemy', 'shutdown', 'シャットダウン (0 RPM)');
+          updateUltButtonUI();
+        }
+      }
+      updateHUD();
+    }
+
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.r += (sw.maxR - sw.r) * Math.min(1, rawDt * 12);
+      sw.life -= rawDt * 2.8;
+      if (sw.life <= 0) shockwaves.splice(i, 1);
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * rawDt;
+      p.y += p.vy * rawDt;
+      p.vx *= 0.92;
+      p.vy *= 0.92;
+      p.life -= rawDt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = callouts.length - 1; i >= 0; i--) {
+      const c = callouts[i];
+      c.y += c.vy * rawDt;
+      c.life -= rawDt * 1.1;
+      if (c.life <= 0) callouts.splice(i, 1);
+    }
+
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // =========================================================================
+  // 14. EVENT LISTENERS
+  // =========================================================================
+  document.getElementById('goPasteBtn').onclick = enterPastePhase;
+  document.getElementById('pasteActionBtn').onclick = confirmPaste;
+  document.getElementById('launchActionBtn').onclick = confirmLaunch;
+  document.getElementById('devModeBtn').onclick = toggleDevMode;
+  ultBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerPlayerSpaceAction(); });
+
+  document.getElementById('openGarageBtn').onclick = () => {
+    sfx.init();
+    sfx.updateLoops(false, 0);
+    pasteOverlay.classList.add('hidden');
+    launchOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    garageOverlay.classList.remove('hidden');
+    arenaBanner.classList.remove('show');
+    phase = 'garage';
+    ultState = 'normal';
+    ultBtn.disabled = true;
+    renderGarage();
+  };
+
+  document.getElementById('muteBtn').onclick = () => {
+    sfx.init();
+    sfx.muted = !sfx.muted;
+    document.getElementById('muteBtn').textContent = sfx.muted ? '🔇 SE: OFF' : '🔊 SE: ON';
+    if (sfx.muted) sfx.updateLoops(false, 0);
+  };
+
+  const resetBtn = document.getElementById('resetSaveBtn');
+  resetBtn.onclick = () => {
+    if (!resetConfirmArmed) {
+      resetConfirmArmed = true;
+      resetBtn.textContent = '本当に初期化？（もう1回クリック）';
+      setTimeout(() => { resetConfirmArmed = false; resetBtn.textContent = 'セーブ初期化'; }, 3500);
+    } else {
+      resetConfirmArmed = false;
+      resetBtn.textContent = 'セーブ初期化';
+      saveData = defaultSave();
+      persistSave();
+      renderGarage();
+    }
+  };
+
+  window.addEventListener('pointerup', () => { dragTarget = null; });
+  window.addEventListener('pointercancel', () => { dragTarget = null; });
+
+  const updateDragFromEvent = (e) => {
+    if (phase !== 'battle' || ultState !== 'normal') return;
+    const rect = canvas.getBoundingClientRect();
+    dragTarget = {
+      x: ((e.clientX - rect.left) / rect.width) * LOGICAL_SIZE,
+      y: ((e.clientY - rect.top) / rect.height) * LOGICAL_SIZE
+    };
+  };
+  canvas.addEventListener('pointerdown', updateDragFromEvent);
+  canvas.addEventListener('pointermove', (e) => { if (dragTarget) updateDragFromEvent(e); });
+
+  window.addEventListener('keydown', (e) => {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    if (e.repeat && e.code === 'Space') return;
+    keys[e.code] = true;
+    if (e.code === 'Space') {
+      if (phase === 'paste') confirmPaste();
+      else if (phase === 'launch') confirmLaunch();
+      else if (phase === 'battle') triggerPlayerSpaceAction();
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  window.onload = () => {
+    renderGarage();
+    requestAnimationFrame(loop);
+  };
+})();
+</script>
+</body>
+</html>
